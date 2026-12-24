@@ -237,7 +237,7 @@ uv run python -m pipeline.generate_forecast  # panel → forecast.json + model_c
 
 `generate_forecast` writes contract-shaped `backend/data/forecast.json` and `model_card.json`, validated against the Pydantic models before they're written. It requires the serialized models in `backend/models/` and will not publish an uncalibrated fallback interval. The analysis behind each section lives in `notebooks/01_regime_analysis` through `04_conformal`; the canonical panel construction (as-of joins, features, pinned regime breaks) is `pipeline/build_panel.py`.
 
-WASDE monthly CSVs are cached in `data/raw/` (committed, because the refresh job reads them cache-first). Copy `.env.example` to `.env` and set `FRED_API_KEY` before rebuilding the warehouse. `MOONSHOT_API_KEY` is optional: without it, `/scenario` returns the deterministic stub note.
+WASDE monthly CSVs are cached in `data/raw/` (committed, because the refresh job reads them cache-first). A monthly Action tries the current report during the USDA publish window and commits any new CSV; if that download fails, the daily refresh keeps using the latest cache and warns when that cache is more than 40 days old. Copy `.env.example` to `.env` and set `FRED_API_KEY` before rebuilding the warehouse. `MOONSHOT_API_KEY` is optional: without it, `/scenario` returns the deterministic stub note.
 
 ### Local API and dashboard
 

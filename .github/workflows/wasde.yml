@@ -1,0 +1,76 @@
+name: wasde
+
+# USDA WASDE is usually released between the 9th and 12th at about 11:00
+# America/Chicago. GitHub cron is UTC, so these entries cover both the CDT
+# window (16:30-17:30 UTC) and the CST window (17:30-18:30 UTC). The job
+# itself exits unless local Central time is inside 11:30-12:30 on the 8th-14th.
+on:
+  schedule:
+    - cron: "30 16 8-14 * *"
+    - cron: "0 17 8-14 * *"
+    - cron: "30 17 8-14 * *"
+    - cron: "0 18 8-14 * *"
+    - cron: "30 18 8-14 * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.13"
+      - run: uv sync
+
+      - name: Gate on Central publish window
+        id: gate
+        run: |
+          if [ "${{ github.event_name }}" != "schedule" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if uv run python -c "from pipeline.fetch_wasde import in_publish_window; raise SystemExit(0 if in_publish_window() else 1)"; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Outside 11:30-12:30 America/Chicago on the 8th-14th; skipping."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Fetch current-month WASDE
+        if: steps.gate.outputs.run == 'true'
+        run: uv run python -m pipeline.fetch_wasde --retries 3 --retry-seconds 600 --fail-if-stale
+
+      - name: Rebuild data warehouse
+        if: steps.gate.outputs.run == 'true'
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+        run: uv run python -m pipeline.build_duckdb
+
+      - name: Build modeling panel
+        if: steps.gate.outputs.run == 'true'
+        run: uv run python -m pipeline.build_panel
+
+      - name: Generate forecast + model card
+        if: steps.gate.outputs.run == 'true'
+        run: uv run python -m pipeline.generate_forecast
+
+      - name: Commit WASDE cache and refreshed artifacts
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/raw/oce-wasde-report-data-*.csv backend/data/forecast.json backend/data/model_card.json
+          if git diff --staged --quiet; then
+            echo "No changes — skipping commit."
+          else
+            git commit -m "chore(data): monthly WASDE refresh"
+            git push
+          fi

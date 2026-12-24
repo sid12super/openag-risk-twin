@@ -67,8 +67,21 @@ def validate(df: pd.DataFrame) -> None:
         raise ValueError("no corn rows in WASDE data")
 
 
+def cached_paths(year: int, month: int) -> list[Path]:
+    return sorted(RAW_DIR.glob(f"oce-wasde-report-data-{year}-{month:02d}*.csv"))
+
+
+def month_is_cached(year: int, month: int) -> bool:
+    return bool(cached_paths(year, month))
+
+
+def _looks_like_wasde_csv(text: str) -> bool:
+    head = text[:200] if text else ""
+    return "WasdeNumber" in head and "ReportDate" in head
+
+
 def _read_or_download(year, month, download=True):
-    cached = sorted(RAW_DIR.glob(f"oce-wasde-report-data-{year}-{month:02d}*.csv"))
+    cached = cached_paths(year, month)
     if cached:
         return pd.read_csv(cached[-1])
     if not download:
@@ -80,12 +93,75 @@ def _read_or_download(year, month, download=True):
             r.raise_for_status()
         except Exception:  # was: except requests.RequestException
             continue
+        if not _looks_like_wasde_csv(r.text):
+            continue
         RAW_DIR.mkdir(parents=True, exist_ok=True)
         (RAW_DIR / f"oce-wasde-report-data-{year}-{month:02d}{suffix}.csv").write_text(
             r.text
         )
         return pd.read_csv(io.StringIO(r.text))
     return None
+
+
+def download_month(year: int, month: int) -> Path | None:
+    """Download one WASDE month if it is not already cached.
+
+    Returns the cached or newly written path, or None if every URL variant failed.
+    """
+    existing = cached_paths(year, month)
+    if existing:
+        return existing[-1]
+    df = _read_or_download(year, month, download=True)
+    if df is None:
+        return None
+    written = cached_paths(year, month)
+    return written[-1] if written else None
+
+
+def latest_cached_report(raw_dir: Path | None = None) -> tuple[date, Path] | None:
+    """Newest cached WASDE month, using ReleaseDate when the CSV has one."""
+    root = raw_dir or RAW_DIR
+    files = sorted(root.glob("oce-wasde-report-data-*.csv"))
+    if not files:
+        return None
+    newest = files[-1]
+    stamp = None
+    try:
+        frame = pd.read_csv(newest, usecols=lambda c: c in {"ReleaseDate", "ReportDate"})
+        if "ReleaseDate" in frame.columns and frame["ReleaseDate"].notna().any():
+            stamp = pd.to_datetime(frame["ReleaseDate"].iloc[0], errors="coerce")
+        elif "ReportDate" in frame.columns and frame["ReportDate"].notna().any():
+            stamp = pd.to_datetime(frame["ReportDate"].iloc[0], format="%B %Y", errors="coerce")
+    except Exception:
+        stamp = None
+    if stamp is None or pd.isna(stamp):
+        # Filename: oce-wasde-report-data-YYYY-MM[-V2].csv
+        parts = newest.stem.replace("oce-wasde-report-data-", "").split("-")
+        try:
+            stamp = datetime(int(parts[0]), int(parts[1]), 12)
+        except (IndexError, ValueError):
+            return None
+    return stamp.date(), newest
+
+
+STALE_AFTER_DAYS = 40
+
+
+def cache_age_days(today: date | None = None, raw_dir: Path | None = None) -> int | None:
+    latest = latest_cached_report(raw_dir)
+    if latest is None:
+        return None
+    today = today or date.today()
+    return (today - latest[0]).days
+
+
+def cache_is_stale(
+    today: date | None = None,
+    raw_dir: Path | None = None,
+    max_age_days: int = STALE_AFTER_DAYS,
+) -> bool:
+    age = cache_age_days(today=today, raw_dir=raw_dir)
+    return age is None or age > max_age_days
 
 
 def fetch_all(start_year=2021, download=True):
