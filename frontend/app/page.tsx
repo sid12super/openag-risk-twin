@@ -60,7 +60,9 @@ export default function ForecastPage() {
           <div className="w-24 h-4 bg-[--line] rounded overflow-hidden">
             <div
               className="h-full bg-[--band]"
-              style={{ width: `${Math.min(data.regime.vol_pct * 100, 100)}%` }}
+              style={{
+                width: `${Math.min(Math.max(data.regime.vol_pct, 0), 100)}%`,
+              }}
             ></div>
           </div>
           <span className="font-mono text-xs text-[--muted] tabular-nums">

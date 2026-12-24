@@ -1,8 +1,13 @@
 # Environment
 .env
+.env.uv
 
 # Data (raw downloads cached; DuckDB regenerable from raw)
-/data/
+/data/*
+!/data/raw/
+/data/raw/*
+!/data/raw/.gitkeep
+!/data/raw/oce-wasde-report-data-*.csv
 annual.txt
 
 # Python-generated files

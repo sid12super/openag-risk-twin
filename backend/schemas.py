@@ -1,13 +1,9 @@
 """OpenAg Risk Twin — API response contract (FROZEN at Week 5).
 
 This module is the single source of truth for the API contract. The frontend
-`type.ts` mirrors these shapes; the live pipeline (Week 5) must conform to them
-exactly. Changes here are contract changes — they break the dashboard if the
-mirror and the OpenAPI snapshot are not updated in lockstep.
-
-Diff this against your current backend/schemas.py. If your current file is plain
-BaseModels with no constraints (likely), this is the upgrade. If you already have
-validators, keep them and merge.
+`frontend/lib/types.ts` mirrors these shapes; the live pipeline must conform to
+them exactly. Changes here are contract changes — they break the dashboard if
+the mirror and the OpenAPI snapshot are not updated in lockstep.
 """
 
 from __future__ import annotations
@@ -100,7 +96,7 @@ class ForecastResponse(BaseModel):
     def _coherent(self) -> "ForecastResponse":
         # The cone apex sits at (as_of, last_price); the price line ends at
         # (as_of, history[-1].close). They must coincide or the cone floats
-        # off the price line. This is the invariant the current stub violates.
+        # off the price line.
         last = self.history[-1]
         if last.date != self.as_of:
             raise ValueError(f"history tail date {last.date} != as_of {self.as_of}")

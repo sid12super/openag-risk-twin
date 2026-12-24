@@ -57,20 +57,23 @@ def engineer_features(panel: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-def load_or_create_models(root: Path):
-    """Load serialized models from Task 3, or return a fallback."""
+def load_models(root: Path):
+    """Load serialized quantile models and CQR calibration.
+
+    The live refresh must not publish an uncalibrated fallback interval, so
+    missing artifacts fail the job instead of silently widening a stub cone.
+    """
     models_dir = root / "backend" / "models"
-
-    if (models_dir / "quantile_models.joblib").exists():
-        quantile_models = joblib.load(models_dir / "quantile_models.joblib")
-        cqr_calibration = joblib.load(models_dir / "conformal_calibration.joblib")
-        return quantile_models, cqr_calibration
-
-    print(
-        "⚠️  Models not found in backend/models/. Using fallback (stub mode).\n"
-        "   To enable live predictions, run the conformal notebook first."
-    )
-    return None, None
+    quantile_path = models_dir / "quantile_models.joblib"
+    calibration_path = models_dir / "conformal_calibration.joblib"
+    missing = [p.name for p in (quantile_path, calibration_path) if not p.exists()]
+    if missing:
+        raise FileNotFoundError(
+            "Serialized models missing from backend/models/: "
+            + ", ".join(missing)
+            + ". Refusing to write an uncalibrated fallback forecast."
+        )
+    return joblib.load(quantile_path), joblib.load(calibration_path)
 
 
 def enforce_quantile_monotonicity(q_low, q_mid, q_high):
@@ -80,9 +83,7 @@ def enforce_quantile_monotonicity(q_low, q_mid, q_high):
     return sorted_q[:, 0], sorted_q[:, 1], sorted_q[:, 2]
 
 
-def generate_forecast_json(
-    root: Path, quantile_models=None, cqr_calibration=None
-) -> dict:
+def generate_forecast_json(root: Path, quantile_models, cqr_calibration) -> dict:
     """Generate the forecast JSON payload."""
     FEATURES_VANILLA = [
         "ret_1",
@@ -129,43 +130,36 @@ def generate_forecast_json(
 
     vol_pct = np.clip(vol_pct, 0, 100)
 
-    # Predict quantiles or use fallback
-    if quantile_models is not None and cqr_calibration is not None:
-        X_latest = latest_row[FEATURES_VANILLA].values.reshape(1, -1)
-
-        q10_ret = float(quantile_models[0.1].predict(X_latest)[0])
-        q50_ret = float(quantile_models[0.5].predict(X_latest)[0])
-        q90_ret = float(quantile_models[0.9].predict(X_latest)[0])
-
-        q10_ret, q50_ret, q90_ret = enforce_quantile_monotonicity(
-            np.array([q10_ret]), np.array([q50_ret]), np.array([q90_ret])
-        )
-        q10_ret, q50_ret, q90_ret = float(q10_ret[0]), float(q50_ret[0]), float(q90_ret[0])
-
-        # Apply CQR corrections
-        correction_q10 = cqr_calibration.get(
-            "correction_q10", 0.0
-        )
-        correction_q90 = cqr_calibration.get(
-            "correction_q90", 0.0
+    feature_row = latest_row[FEATURES_VANILLA]
+    if feature_row.isna().any():
+        missing = [name for name, value in feature_row.items() if pd.isna(value)]
+        raise ValueError(
+            f"latest panel row {as_of} is missing vanilla features: {missing}"
         )
 
-        # Recenter and correct
-        low_ret = (q10_ret - q50_ret) + correction_q10
-        high_ret = (q90_ret - q50_ret) + correction_q90
+    X_latest = feature_row.values.reshape(1, -1)
 
-        # Transform to price
-        low_price = last_price * np.exp(low_ret)
-        point_price = last_price  # exp(0) = 1
-        high_price = last_price * np.exp(high_ret)
-    else:
-        # Fallback: use random walk with fixed cone
-        low_ret = -0.15
-        high_ret = 0.15
+    q10_ret = float(quantile_models[0.1].predict(X_latest)[0])
+    q50_ret = float(quantile_models[0.5].predict(X_latest)[0])
+    q90_ret = float(quantile_models[0.9].predict(X_latest)[0])
 
-        low_price = last_price * np.exp(low_ret)
-        point_price = last_price
-        high_price = last_price * np.exp(high_ret)
+    q10_ret, q50_ret, q90_ret = enforce_quantile_monotonicity(
+        np.array([q10_ret]), np.array([q50_ret]), np.array([q90_ret])
+    )
+    q10_ret, q50_ret, q90_ret = float(q10_ret[0]), float(q50_ret[0]), float(q90_ret[0])
+
+    # Apply CQR corrections
+    correction_q10 = cqr_calibration.get("correction_q10", 0.0)
+    correction_q90 = cqr_calibration.get("correction_q90", 0.0)
+
+    # Recenter and correct
+    low_ret = (q10_ret - q50_ret) + correction_q10
+    high_ret = (q90_ret - q50_ret) + correction_q90
+
+    # Transform to price. Point stays at the random walk (no directional skill).
+    low_price = last_price * np.exp(low_ret)
+    point_price = last_price  # exp(0) = 1
+    high_price = last_price * np.exp(high_ret)
 
     # Assemble ForecastResponse
     forecast_dict = {
@@ -252,8 +246,7 @@ def main():
     data_dir = root / "backend" / "data"
     data_dir.mkdir(parents=True, exist_ok=True)
 
-    # Load models if available
-    quantile_models, cqr_calibration = load_or_create_models(root)
+    quantile_models, cqr_calibration = load_models(root)
 
     # Generate forecasts
     print("\nGenerating forecast.json...")

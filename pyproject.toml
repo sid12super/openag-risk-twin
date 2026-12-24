@@ -1,7 +1,7 @@
 [project]
 name = "openag-risk-twin"
 version = "0.1.0"
-description = "Add your description here"
+description = "Risk-management infrastructure under regime uncertainty for corn front-month futures."
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [

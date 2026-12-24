@@ -1,9 +1,23 @@
 from fastapi.testclient import TestClient
 
 from backend.main import app
+from backend.stubs import ArtifactError
 
 
 client = TestClient(app)
+
+
+def test_root():
+    response = client.get("/")
+    assert response.status_code == 200
+    assert response.json()["status"] == "/status"
+
+
+def test_cors_allows_local_dashboard_origins():
+    for origin in ("http://localhost:3000", "http://127.0.0.1:3000"):
+        response = client.get("/status", headers={"Origin": origin})
+        assert response.status_code == 200
+        assert response.headers.get("access-control-allow-origin") == origin
 
 
 def test_health():
@@ -21,20 +35,25 @@ def test_forecast():
     assert data["horizon_days"] == 30
     assert "last_price" in data
     assert "point" in data
+    assert data["point"] == data["last_price"]
     assert "interval_80" in data
     assert "low" in data["interval_80"]
     assert "high" in data["interval_80"]
+    assert data["interval_80"]["low"] <= data["point"] <= data["interval_80"]["high"]
     assert "regime" in data
     assert "label" in data["regime"]
     assert "vol_pct" in data["regime"]
+    assert 0 <= data["regime"]["vol_pct"] <= 100
     assert "history" in data
     assert isinstance(data["history"], list)
     assert len(data["history"]) > 0
     assert "date" in data["history"][0]
     assert "close" in data["history"][0]
+    assert data["history"][-1]["date"] == data["as_of"]
 
 
-def test_scenario():
+def test_scenario(monkeypatch):
+    monkeypatch.delenv("MOONSHOT_API_KEY", raising=False)
     response = client.get("/scenario")
     assert response.status_code == 200
     data = response.json()
@@ -43,6 +62,9 @@ def test_scenario():
     assert "narrative" in data
     assert "source" in data
     assert data["source"] == "stub"
+    forecast = client.get("/forecast").json()
+    assert data["as_of"] == forecast["as_of"]
+    assert data["regime"] == forecast["regime"]["label"]
 
 
 def test_model_card():
@@ -62,3 +84,29 @@ def test_model_card():
     assert "per_year_rmse" in data["evaluation"]
     assert "data_sources" in data
     assert "framing" in data
+    assert "risk" in data["framing"].lower()
+
+
+def test_forecast_missing_artifact_returns_503(monkeypatch, tmp_path):
+    missing = tmp_path / "forecast.json"
+    monkeypatch.setattr(
+        "backend.main.get_forecast",
+        lambda: (_ for _ in ()).throw(
+            ArtifactError(f"forecast.json not found at {missing}")
+        ),
+    )
+    response = client.get("/forecast")
+    assert response.status_code == 503
+    assert "forecast.json not found" in response.json()["detail"]
+
+
+def test_model_card_invalid_artifact_returns_503(monkeypatch):
+    monkeypatch.setattr(
+        "backend.main.get_model_card",
+        lambda: (_ for _ in ()).throw(
+            ArtifactError("model_card.json failed contract validation")
+        ),
+    )
+    response = client.get("/model-card")
+    assert response.status_code == 503
+    assert "contract validation" in response.json()["detail"]

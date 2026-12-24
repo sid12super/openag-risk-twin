@@ -4,7 +4,9 @@ import pandas as pd
 from datetime import date
 
 
-def fetch(year: int = 2026) -> pd.DataFrame:
+def fetch(year: int | None = None) -> pd.DataFrame:
+    if year is None:
+        year = date.today().year
     df = cot.cot_year(year=year, cot_report_type="legacy_fut")
     market_col = next(
         (c for c in df.columns if "market" in c.lower() and "exchange" in c.lower()),

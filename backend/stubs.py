@@ -1,39 +1,63 @@
 import json
-from pathlib import Path
 import os
+from pathlib import Path
+
 import httpx
+from pydantic import ValidationError
 
 from backend.schemas import ForecastResponse, ModelCardResponse, ScenarioResponse
 
 
+class ArtifactError(RuntimeError):
+    """Committed forecast/model-card artifact is missing or fails the frozen contract."""
+
+
+def _project_root() -> Path:
+    try:
+        return next(
+            p
+            for p in [Path.cwd(), *Path.cwd().parents]
+            if (p / "pyproject.toml").exists()
+        )
+    except StopIteration as exc:
+        raise ArtifactError(
+            "Could not locate project root (pyproject.toml). "
+            "Start the API from the repository root."
+        ) from exc
+
+
 def get_forecast_data_path() -> Path:
     """Locate forecast.json in the backend/data directory."""
-    root = next(
-        p for p in [Path.cwd(), *Path.cwd().parents] if (p / "pyproject.toml").exists()
-    )
-    return root / "backend" / "data" / "forecast.json"
+    return _project_root() / "backend" / "data" / "forecast.json"
 
 
 def get_model_card_data_path() -> Path:
     """Locate model_card.json in the backend/data directory."""
-    root = next(
-        p for p in [Path.cwd(), *Path.cwd().parents] if (p / "pyproject.toml").exists()
-    )
-    return root / "backend" / "data" / "model_card.json"
+    return _project_root() / "backend" / "data" / "model_card.json"
+
+
+def _load_json(path: Path, label: str) -> dict:
+    if not path.exists():
+        raise ArtifactError(
+            f"{label} not found at {path}. "
+            "Run `uv run python -m pipeline.generate_forecast` to create it."
+        )
+    try:
+        payload = json.loads(path.read_text())
+    except json.JSONDecodeError as exc:
+        raise ArtifactError(f"{label} is not valid JSON: {exc}") from exc
+    if not isinstance(payload, dict):
+        raise ArtifactError(f"{label} must be a JSON object")
+    return payload
 
 
 def get_forecast() -> ForecastResponse:
     """Load the committed forecast.json and validate against the frozen contract."""
-    forecast_path = get_forecast_data_path()
-
-    if not forecast_path.exists():
-        raise FileNotFoundError(
-            f"forecast.json not found at {forecast_path}. "
-            "Run pipeline/generate_forecast.py to create it."
-        )
-
-    data = json.loads(forecast_path.read_text())
-    return ForecastResponse(**data)
+    data = _load_json(get_forecast_data_path(), "forecast.json")
+    try:
+        return ForecastResponse(**data)
+    except ValidationError as exc:
+        raise ArtifactError(f"forecast.json failed contract validation: {exc}") from exc
 
 
 MOONSHOT_URL = "https://api.moonshot.ai/v1/chat/completions"
@@ -44,8 +68,10 @@ _SYSTEM = (
     "price risk, hedging and marketing decisions. Never mention models, statistics, "
     "percentiles, intervals, or confidence levels. Write exactly one paragraph "
     "(3-5 sentences), concrete about what the next 30 days means for a marketing "
-    "or hedging decision."
-    "Refer to nearby corn futures generally; do not name a specific contract month. Reason only from the price, regime, and range provided — do not invent specific support or resistance levels, price targets, or order instructions"
+    "or hedging decision. "
+    "Refer to nearby corn futures generally; do not name a specific contract month. "
+    "Reason only from the price, regime, and range provided — do not invent specific "
+    "support or resistance levels, price targets, or order instructions."
 )
 
 _REGIME_PLAIN = {
@@ -64,7 +90,13 @@ _scenario_cache: dict[str, ScenarioResponse] = {}
 def _build_prompt(f) -> str:
     last, low, high = f.last_price, f.interval_80.low, f.interval_80.high
     down, up = (low / last - 1) * 100, (high / last - 1) * 100
-    skew = "to the downside" if abs(down) > up else "to the upside" if up > abs(down) else "roughly balanced"
+    skew = (
+        "to the downside"
+        if abs(down) > up
+        else "to the upside"
+        if up > abs(down)
+        else "roughly balanced"
+    )
     regime_txt = _REGIME_PLAIN.get(f.regime.label, "the current regime")
     return (
         f"Corn (CME ZC=F) is trading near {last:.0f} cents and the market is in {regime_txt}. "
@@ -79,7 +111,9 @@ def _fallback(f) -> ScenarioResponse:
         f"The 30-day range looks like roughly {f.interval_80.low:.0f} to {f.interval_80.high:.0f} cents — "
         f"plan marketing and hedging coverage around that span."
     )
-    return ScenarioResponse(as_of=f.as_of, regime=f.regime.label, narrative=note, source="stub")
+    return ScenarioResponse(
+        as_of=f.as_of, regime=f.regime.label, narrative=note, source="stub"
+    )
 
 
 def get_scenario() -> ScenarioResponse:
@@ -102,14 +136,23 @@ def get_scenario() -> ScenarioResponse:
                     {"role": "system", "content": _SYSTEM},
                     {"role": "user", "content": _build_prompt(f)},
                 ],
-                "temperature": 0.6, "top_p": 0.95, "max_tokens": 400,
+                "temperature": 0.6,
+                "top_p": 0.95,
+                "max_tokens": 400,
                 "thinking": {"type": "disabled"},
             },
             timeout=30.0,
         )
         resp.raise_for_status()
         narrative = resp.json()["choices"][0]["message"]["content"].strip()
-        result = ScenarioResponse(as_of=f.as_of, regime=f.regime.label, narrative=narrative, source="kimi-k2.6")
+        if not narrative:
+            return _fallback(f)
+        result = ScenarioResponse(
+            as_of=f.as_of,
+            regime=f.regime.label,
+            narrative=narrative,
+            source="kimi-k2.6",
+        )
         _scenario_cache[cache_key] = result  # cache only successful calls
         return result
     except Exception:
@@ -118,13 +161,10 @@ def get_scenario() -> ScenarioResponse:
 
 def get_model_card() -> ModelCardResponse:
     """Load the committed model_card.json and validate against the frozen contract."""
-    model_card_path = get_model_card_data_path()
-
-    if not model_card_path.exists():
-        raise FileNotFoundError(
-            f"model_card.json not found at {model_card_path}. "
-            "Run pipeline/generate_forecast.py to create it."
-        )
-
-    data = json.loads(model_card_path.read_text())
-    return ModelCardResponse(**data)
+    data = _load_json(get_model_card_data_path(), "model_card.json")
+    try:
+        return ModelCardResponse(**data)
+    except ValidationError as exc:
+        raise ArtifactError(
+            f"model_card.json failed contract validation: {exc}"
+        ) from exc

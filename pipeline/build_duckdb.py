@@ -1,7 +1,10 @@
 # pipeline/build_duckdb.py
-import duckdb
+from datetime import date
 from pathlib import Path
-from pipeline.sources import prices_yf, wasde, cftc, drought, macro_fred
+
+import duckdb
+
+from pipeline.sources import cftc, drought, macro_fred, prices_yf, wasde
 
 DB_PATH = Path("data/openag.duckdb")
 
@@ -45,7 +48,7 @@ def main():
     write_table(
         con,
         "drought",
-        drought.fetch(start="1/1/2016", end="12/31/2026"),
+        drought.fetch(start="1/1/2016", end=date.today().strftime("%m/%d/%Y")),
         key=["mapDate"],
     )
     write_table(con, "macro", macro_fred.fetch(start="2016-01-01"), key=["date"])

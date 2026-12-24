@@ -1,7 +1,7 @@
 # tests/test_validators.py
 import pandas as pd
 import pytest
-from pipeline.sources import prices_yf, wasde, drought
+from pipeline.sources import cftc, drought, macro_fred, prices_yf, wasde
 
 
 def test_prices_rejects_empty():
@@ -34,3 +34,18 @@ def test_wasde_requires_corn():
 def test_drought_requires_cols():
     with pytest.raises(Exception):
         drought.validate(pd.DataFrame({"foo": [1]}))
+
+
+def test_cftc_rejects_empty():
+    with pytest.raises(Exception):
+        cftc.validate(pd.DataFrame())
+
+
+def test_fred_requires_series():
+    with pytest.raises(Exception):
+        macro_fred.validate(pd.DataFrame({"usd_broad": [1.0]}))
+
+
+def test_drought_accepts_good():
+    drought.validate(pd.DataFrame({"mapDate": ["20260101"], "d0": [1], "d4": [0]}))
+
