@@ -3,6 +3,7 @@
 import {
   ComposedChart, Line, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from 'recharts';
+import { addCalendarDays } from '@/lib/dates';
 import { HistoryPoint, Interval80 } from '@/lib/types';
 
 interface IntervalChartProps {
@@ -14,10 +15,7 @@ interface IntervalChartProps {
 }
 
 export function IntervalChart({ history, interval80, point, asOf, horizonDays }: IntervalChartProps) {
-  const asOfDate = new Date(asOf);
-  const forecastDate = new Date(asOfDate);
-  forecastDate.setDate(forecastDate.getDate() + horizonDays);
-  const forecastDateStr = forecastDate.toISOString().split('T')[0];
+  const forecastDateStr = addCalendarDays(asOf, horizonDays);
 
   const lastIdx = history.length - 1;
   const lastClose = history[lastIdx]?.close ?? point;
@@ -38,7 +36,19 @@ export function IntervalChart({ history, interval80, point, asOf, horizonDays }:
     },
   ];
 
-  const CustomTooltip = ({ active, payload }: any) => {
+  const CustomTooltip = ({
+    active,
+    payload,
+  }: {
+    active?: boolean;
+    payload?: Array<{
+      payload: {
+        date: string;
+        close: number | null;
+        forecast: number | null;
+      };
+    }>;
+  }) => {
     if (!active || !payload || !payload.length) return null;
     const d = payload[0].payload;
     return (

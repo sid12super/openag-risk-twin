@@ -9,3 +9,7 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: "3.13.0"
+      - key: ALLOWED_ORIGIN_REGEX
+        sync: false
+      - key: MOONSHOT_API_KEY
+        sync: false

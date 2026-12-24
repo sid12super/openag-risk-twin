@@ -31,7 +31,7 @@ weekday cron (GitHub Action)
 
 The API holds no model. It loads the committed JSON, validates it against a frozen Pydantic contract, and serves `/forecast`, `/model-card`, `/status`, and `/scenario`. Because the forecast is recomputed and committed every weekday, the served outlook advances with the data while the request path stays trivial — which is what lets the whole thing run on free tiers for $0.
 
-**Stack:** Python 3.13 (uv) · DuckDB · XGBoost · statsmodels · FastAPI on Render · Next.js + TypeScript + Tailwind + Recharts on Vercel · GitHub Actions for CI and the daily refresh.
+**Stack:** Python 3.13 (uv) · DuckDB · XGBoost · FastAPI on Render · Next.js + TypeScript + Tailwind + Recharts on Vercel · GitHub Actions for CI and the daily refresh.
 
 ## Data
 
@@ -229,13 +229,27 @@ It is built to stay out of the way. Any missing key or error falls back to a det
 ```bash
 uv sync
 
-# the same chain the daily Action runs (adjust module paths to your layout)
-uv run python build_duckdb.py                # 5 sources → data/openag.duckdb
+# the same chain the daily Action runs
+uv run python -m pipeline.build_duckdb       # 5 sources → data/openag.duckdb
 uv run python -m pipeline.build_panel        # warehouse → feature panel (pinned regime breaks)
 uv run python -m pipeline.generate_forecast  # panel → forecast.json + model_card.json
 ```
 
-`generate_forecast` writes contract-shaped `backend/data/forecast.json` and `model_card.json`, validated against the Pydantic models before they're written. The analysis behind each section lives in `notebooks/01_regime_analysis` through `04_conformal`; the canonical panel construction (as-of joins, features, pinned regime breaks) is `pipeline/build_panel.py`.
+`generate_forecast` writes contract-shaped `backend/data/forecast.json` and `model_card.json`, validated against the Pydantic models before they're written. It requires the serialized models in `backend/models/` and will not publish an uncalibrated fallback interval. The analysis behind each section lives in `notebooks/01_regime_analysis` through `04_conformal`; the canonical panel construction (as-of joins, features, pinned regime breaks) is `pipeline/build_panel.py`.
+
+WASDE monthly CSVs are cached in `data/raw/` (committed, because the refresh job reads them cache-first). Copy `.env.example` to `.env` and set `FRED_API_KEY` before rebuilding the warehouse. `MOONSHOT_API_KEY` is optional: without it, `/scenario` returns the deterministic stub note.
+
+### Local API and dashboard
+
+```bash
+uv run uvicorn backend.main:app --reload --port 8000
+
+cd frontend
+npm ci
+NEXT_PUBLIC_API_URL=http://localhost:8000 npm run dev
+```
+
+Checks: `uv run ruff check .`, `uv run pytest`, and in `frontend/`: `npm run typecheck`, `npm run lint`, `npm run build`.
 
 ## Limitations & what's deferred
 
@@ -247,7 +261,7 @@ Stated plainly, so the scope is honest:
 - **The model is a fixed serialized artifact** — the daily refresh updates *data*, not the model; retraining-on-refresh and champion-challenger are v2.
 - **No live monitoring in v1** — coverage is measured in the calibration notebook, but automated drift/performance instrumentation (NannyML, Evidently) is a documented v2 candidate.
 
-Full v2 backlog: see `v2-ideas.md`.
+Full v2 backlog: see `docs/v2-ideas.md`.
 
 ## Provenance
 

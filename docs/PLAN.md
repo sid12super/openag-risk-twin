@@ -166,7 +166,7 @@ Each phase opens a new chat in the Claude Project. SCOPE.md and PLAN.md travel w
 ## Post-v1.0.0 (next)
 
 - **Blog post draft** (Sid-authored, in progress) — the journey: regime detection, the no-lift finding, RW point + calibrated interval, the LLM decision-readiness layer. The last SCOPE success criterion.
-- **v1.x polish**: golden-fixture contract tests; broader mobile pass; README sections finalized.
+- **v1.x polish**: golden-fixture contract tests; broader mobile pass; README sections finalized. A polish pass also corrected the dashboard vol-percentile bar (the API already emits 0–100), timezone-safe cone dates, 503s on invalid artifacts, fail-closed forecast generation when models are missing, current-date source defaults, frontend lint/CI, and stale agent/README commands.
 - **v2 candidates** (see `v2-ideas.md`): NannyML/Evidently live monitoring, stacked ensemble + champion-challenger, soybean expansion, multi-horizon, conditional conformal once there's enough high-vol history, retraining on refresh.
 
 ## How to resume across chats

@@ -1,8 +1,10 @@
 # pipeline/sources/drought.py
 """US Drought Monitor: weekly drought severity, corn-belt state (Iowa)."""
 
-import requests
+from datetime import date
+
 import pandas as pd
+import requests
 
 USDM = (
     "https://usdmdataservices.unl.edu/api/StateStatistics/"
@@ -11,8 +13,10 @@ USDM = (
 
 
 def fetch(
-    aoi: str = "19", start: str = "1/1/2016", end: str = "6/1/2026"
+    aoi: str = "19", start: str = "1/1/2016", end: str | None = None
 ) -> pd.DataFrame:
+    if end is None:
+        end = date.today().strftime("%m/%d/%Y")
     params = {"aoi": aoi, "startdate": start, "enddate": end, "statisticsType": "1"}
     r = requests.get(
         USDM, params=params, headers={"Accept": "application/json"}, timeout=30

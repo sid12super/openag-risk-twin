@@ -2,11 +2,11 @@
 
 Runs in ci.yml alongside the existing pytest suite. Two jobs:
 
-1. Validate the stub payloads against the frozen schema AND assert the
+1. Validate the committed payloads against the frozen schema AND assert the
    cross-field sanity invariants that Pydantic type-checking can't see
    (price-range sanity, exact per_year_rmse key set, history shape). These are
-   the checks that catch the return-vs-price transform bug WHEN the live model
-   is wired next session — type equality alone would let it through green.
+   the checks that catch a return-vs-price transform bug — type equality alone
+   would let it through green.
 
 2. Snapshot the OpenAPI schema. The committed snapshot is the literal freeze;
    any unintended change to a field name, type, or enum fails CI. Regenerate
@@ -69,9 +69,10 @@ def test_history_shape():
     assert abs(f.history[-1].close - f.last_price) <= 0.05
 
 
-def test_scenario_stub():
+def test_scenario_stub(monkeypatch):
+    monkeypatch.delenv("MOONSHOT_API_KEY", raising=False)
     s = get_scenario()
-    assert s.source == "stub", "Week-4 stub must report source=stub"
+    assert s.source == "stub", "offline CI must report source=stub"
     assert s.narrative.strip(), "scenario narrative must be non-empty"
 
 

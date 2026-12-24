@@ -31,8 +31,19 @@ export default function ScenarioPage() {
 
   const handleGenerate = async () => {
     setGenerating(true);
-    await fetchData();
-    setGenerating(false);
+    setError(null);
+    try {
+      const scenario = await api.scenario();
+      setData(scenario);
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setError(`Couldn't reach the API. Retry.`);
+      } else {
+        setError(`Failed to load scenario. Retry.`);
+      }
+    } finally {
+      setGenerating(false);
+    }
   };
 
   useEffect(() => {
@@ -57,6 +68,12 @@ export default function ScenarioPage() {
       <div className="prose prose-sm max-w-2xl">
         <p className="text-base leading-relaxed text-[--ink]">{data.narrative}</p>
       </div>
+
+      {error && (
+        <p className="text-sm text-[--down]" role="alert">
+          {error}
+        </p>
+      )}
 
       <button
         onClick={handleGenerate}

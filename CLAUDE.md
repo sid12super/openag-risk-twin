@@ -18,42 +18,44 @@ Detail: `docs/SCOPE.md` (the contract), `docs/PLAN.md` (schedule + locked decisi
 - **Regime features**: continuous indicators, never discrete classification labels.
 - **Storage**: DuckDB, file-based. Raw downloads cached in `data/raw/` (precious); the DuckDB file is regenerable from raw via build script.
 - **Data**: free public sources only — yfinance (CME proxy), USDA WASDE, CFTC COT, NOAA Drought Monitor, FRED.
-- **Deploy (Week 4+)**: FastAPI on Render, Next.js on Vercel.
-- **AI layer (Week 5)**: single Kimi K2.6 prompt for scenario narration. NOT for accuracy lift.
+- **Deploy**: FastAPI on Render, Next.js on Vercel. Precompute-at-refresh: the Action writes `backend/data/*.json`; the API validates and serves.
+- **AI layer**: single Kimi K2.6 prompt for scenario narration. NOT for accuracy lift. Missing key or API error falls back to a deterministic stub.
 
 ## Scope rules — enforce these
 
 - Anything not in `docs/SCOPE.md` goes to `docs/v2-ideas.md`. Never build v2 features into v1.
 - No new dependencies after Week 3 unless they solve a problem already encountered.
 - README and code/comment framing stays "risk infrastructure," never "prediction accuracy."
-- Deliberate learning-surface tools (allowed new deps): NannyML, Evidently, ruptures, mapie, Kimi K2.6. Everything else uses already-known tools.
+- Deliberate learning-surface tools (allowed new deps): NannyML, Evidently, ruptures, mapie, Kimi K2.6. Everything else uses already-known tools. v1 shipped hand-rolled CQR (no `mapie` at serve time); live NannyML/Evidently monitoring stayed v2.
 
 ## Code conventions
 
 - One module per data source under `pipeline/sources/`, each exposing `fetch() -> DataFrame` and `validate()`.
 - Secrets via `.env` (gitignored); `.env.example` committed, names the keys with no values.
-- Raw downloads timestamped into `data/raw/`; `data/` is gitignored on main.
+- Raw downloads cached in `data/raw/`; WASDE CSVs are committed so the refresh job can read them cache-first. The DuckDB file stays gitignored and regenerable.
 - Tests with `pytest`, lint with `ruff`. CI runs both on push/PR.
 
-## Repo structure (target)
+## Repo structure
 
 ```
 openag-risk-twin/
 ├── README.md  CLAUDE.md  AGENTS.md      # root
 ├── pyproject.toml  uv.lock  .gitignore
 ├── .env.example                          # committed; .env is gitignored
-├── docs/         # SCOPE, PLAN, RESEARCH_NOTES, v2-ideas, MD files
+├── docs/         # SCOPE, PLAN, RESEARCH_NOTES, v2-ideas
 ├── pipeline/
 │   ├── sources/  # prices_yf, wasde, cftc, drought, macro_fred
 │   ├── healthcheck.py
-│   └── build_duckdb.py
-├── data/         # raw/ (cached, gitignored) + openag.duckdb (regenerable)
-├── notebooks/
-├── backend/      # FastAPI — empty scaffold until Week 4
-├── frontend/     # Next.js — empty scaffold until Week 4
+│   ├── build_duckdb.py
+│   ├── build_panel.py
+│   └── generate_forecast.py
+├── data/         # raw/ WASDE cache (committed) + openag.duckdb (gitignored, regenerable)
+├── notebooks/    # 01 regime, 02 baselines, 03 lift, 04 conformal
+├── backend/      # FastAPI: schemas, thin JSON server, committed artifacts + models
+├── frontend/     # Next.js dashboard (forecast, scenario, model card)
 └── .github/workflows/   # ci.yml + refresh.yml
 ```
 
 ## Current phase
 
-**Week 2 — Foundation.** Repo + structure + data pipeline + GitHub Actions skeleton. See `docs/PLAN.md` Week 2 for the task list and definition of done.
+**v1.0.0 shipped.** Live dashboard and API are up; remaining SCOPE item is the Sid-authored blog draft. See `docs/PLAN.md` for the shipped record. v1.x work is polish only — no v2 scope.

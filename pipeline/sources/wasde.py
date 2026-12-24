@@ -28,12 +28,28 @@ def url_for(year: int, month: int) -> str:
     return BASE.format(year=year, month=month)
 
 
-def fetch(year: int = 2026, month: int = 5) -> pd.DataFrame:
-    """Single month, cache-first with version fallback (used by healthcheck)."""
-    df = _read_or_download(year, month, download=True)
-    if df is None:
-        raise ValueError(f"WASDE {year}-{month:02d} unavailable (tried base + -V2/-V3)")
-    return df
+def fetch(year: int | None = None, month: int | None = None) -> pd.DataFrame:
+    """Single month, cache-first with version fallback (used by healthcheck).
+
+    Defaults to the current month and walks backward up to 6 months so a
+    healthcheck is not pinned to a stale hardcoded report.
+    """
+    today = date.today()
+    year = today.year if year is None else year
+    month = today.month if month is None else month
+
+    for _ in range(6):
+        df = _read_or_download(year, month, download=True)
+        if df is not None:
+            return df
+        month -= 1
+        if month == 0:
+            month = 12
+            year -= 1
+    raise ValueError(
+        f"WASDE unavailable for the latest 6 months ending {today:%Y-%m} "
+        "(tried base + -V2/-V3)"
+    )
 
 
 def validate(df: pd.DataFrame) -> None:
@@ -74,17 +90,19 @@ def fetch_all(start_year=2021, download=True):
             if year == today.year and month > today.month:
                 break
             df = _read_or_download(year, month, download=download)
-            if df is not None:
-                print(
-                    f"  wasde {year}-{month:02d}: {len(df):,} rows", flush=True
-                )  # visibility
-                frames.append(
-                    df[
-                        df["Commodity"]
-                        .astype(str)
-                        .str.contains("corn", case=False, na=False)
-                    ]
-                )
+            if df is None:
+                print(f"  wasde {year}-{month:02d}: missing from cache", flush=True)
+                continue
+            print(
+                f"  wasde {year}-{month:02d}: {len(df):,} rows", flush=True
+            )  # visibility
+            frames.append(
+                df[
+                    df["Commodity"]
+                    .astype(str)
+                    .str.contains("corn", case=False, na=False)
+                ]
+            )
     if not frames:
         raise ValueError("no WASDE in data/raw/ — populate it first")
     return pd.concat(frames, ignore_index=True)
