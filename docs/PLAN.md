@@ -146,7 +146,7 @@ Each phase opens a new chat in the Claude Project. SCOPE.md and PLAN.md travel w
 - Corn front-month (`ZC=F`) for v1. Soybean (`ZS=F`) is the v2 expansion.
 - Free public sources only (yfinance, USDA WASDE, CFTC COT, NOAA Drought Monitor, FRED).
 - DuckDB warehouse; `pipeline/build_panel.py` is the canonical panel builder (pinned regime breaks).
-- **Term-structure shape** deferred to v2 (front-month-only). **WASDE US ending stocks in MMT** (percentiled, so unit-agnostic for modeling).
+- **Term-structure as a model feature** remains deferred; the dashboard may show the live curve as context. **WASDE US ending stocks in MMT** (percentiled, so unit-agnostic for modeling).
 
 ### Framing decisions
 

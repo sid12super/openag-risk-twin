@@ -55,18 +55,21 @@ export default function ScenarioPage() {
   if (!data) return <ErrorState message="No data available. Retry." onRetry={fetchData} />;
 
   return (
-    <div className="space-y-8">
-      <div className="flex items-center justify-between">
+    <div className="space-y-8 animate-[fadeIn_400ms_ease-out]">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs uppercase tracking-widest text-[--muted]">
           SCENARIO · {REGIME_DISPLAY_NAMES[data.regime]}
         </p>
-        <span className="text-xs uppercase tracking-widest bg-[--line] text-[--muted] px-3 py-1 rounded">
+        <span className="text-xs uppercase tracking-widest bg-[--line] text-[--muted] px-3 py-1 rounded w-fit">
           {data.source}
         </span>
       </div>
 
-      <div className="prose prose-sm max-w-2xl">
+      <div className="bg-[--surface] border border-[--line] rounded p-5 md:p-6 max-w-3xl">
         <p className="text-base leading-relaxed text-[--ink]">{data.narrative}</p>
+        <p className="text-xs text-[--muted] mt-4 leading-relaxed">
+          The note is grounded in the served band, live curve structure, and WASDE balance-sheet figures. It is a producer read of uncertainty, not a price target.
+        </p>
       </div>
 
       {error && (

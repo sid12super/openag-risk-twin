@@ -1,21 +1,17 @@
 {
-  "as_of": "2026-12-23",
+  "as_of": "2026-12-24",
   "horizon_days": 30,
-  "last_price": 447.0,
-  "point": 447.0,
+  "last_price": 446.75,
+  "point": 446.75,
   "interval_80": {
-    "low": 408.7584291309006,
-    "high": 469.3277232520555
+    "low": 408.82368362864884,
+    "high": 467.66448822347894
   },
   "regime": {
     "label": "low_23_26",
-    "vol_pct": 62.69076305220883
+    "vol_pct": 62.65060240963856
   },
   "history": [
-    {
-      "date": "2026-09-30",
-      "close": 500.75
-    },
     {
       "date": "2026-10-01",
       "close": 502.25
@@ -251,6 +247,169 @@
     {
       "date": "2026-12-23",
       "close": 447.0
+    },
+    {
+      "date": "2026-12-24",
+      "close": 446.75
     }
-  ]
+  ],
+  "term_structure": {
+    "status": "ok",
+    "as_of": "2026-12-24",
+    "points": [
+      {
+        "contract": "ZCH27",
+        "label": "Mar 2027",
+        "delivery_month": "2027-03",
+        "month_code": "H",
+        "price": 447.0,
+        "spread_vs_front_cents": 0.0,
+        "spread_vs_front_pct": 0.0,
+        "crop": "old_crop"
+      },
+      {
+        "contract": "ZCK27",
+        "label": "May 2027",
+        "delivery_month": "2027-05",
+        "month_code": "K",
+        "price": 458.0,
+        "spread_vs_front_cents": 11.0,
+        "spread_vs_front_pct": 2.460850111856823,
+        "crop": "old_crop"
+      },
+      {
+        "contract": "ZCN27",
+        "label": "Jul 2027",
+        "delivery_month": "2027-07",
+        "month_code": "N",
+        "price": 467.25,
+        "spread_vs_front_cents": 20.25,
+        "spread_vs_front_pct": 4.530201342281879,
+        "crop": "old_crop"
+      },
+      {
+        "contract": "ZCU27",
+        "label": "Sep 2027",
+        "delivery_month": "2027-09",
+        "month_code": "U",
+        "price": 469.25,
+        "spread_vs_front_cents": 22.25,
+        "spread_vs_front_pct": 4.977628635346757,
+        "crop": "old_crop"
+      },
+      {
+        "contract": "ZCZ27",
+        "label": "Dec 2027",
+        "delivery_month": "2027-12",
+        "month_code": "Z",
+        "price": 485.0,
+        "spread_vs_front_cents": 38.0,
+        "spread_vs_front_pct": 8.501118568232663,
+        "crop": "new_crop"
+      }
+    ],
+    "front_contract": "ZCH27",
+    "deferred_contract": "ZCZ27",
+    "front_to_12m_spread_cents": 38.0,
+    "front_to_12m_spread_pct": 8.501118568232663,
+    "structure": "contango",
+    "old_crop_contract": "ZCN27",
+    "new_crop_contract": "ZCZ27",
+    "old_new_spread_cents": -17.75,
+    "old_new_spread_pct": -3.7988228999464955
+  },
+  "fundamentals": {
+    "status": "ok",
+    "report_date": "2026-12-01",
+    "report_label": "December 2026",
+    "unit": "Million Bushels",
+    "years": [
+      {
+        "market_year": "2024/25",
+        "crop": "prior",
+        "proj_est_flag": null,
+        "production": 14892.0,
+        "domestic_use": 12253.0,
+        "exports": 2873.0,
+        "total_use": 15126.0,
+        "ending_stocks": 1551.0,
+        "stocks_to_use_pct": 10.25386751289171,
+        "export_share_pct": 18.993785534840672,
+        "unit": "Million Bushels",
+        "production_mom": 0.0,
+        "exports_mom": 0.0,
+        "total_use_mom": 0.0,
+        "ending_stocks_mom": 0.0
+      },
+      {
+        "market_year": "2025/26",
+        "crop": "prior",
+        "proj_est_flag": "Est.",
+        "production": 16964.0,
+        "domestic_use": 13022.0,
+        "exports": 3429.0,
+        "total_use": 16451.0,
+        "ending_stocks": 2095.0,
+        "stocks_to_use_pct": 12.734788158774544,
+        "export_share_pct": 20.843717707130267,
+        "unit": "Million Bushels",
+        "production_mom": 0.0,
+        "exports_mom": 0.0,
+        "total_use_mom": 0.0,
+        "ending_stocks_mom": 0.0
+      },
+      {
+        "market_year": "2026/27",
+        "crop": "old_crop",
+        "proj_est_flag": "Proj.",
+        "production": 15893.0,
+        "domestic_use": 12980.0,
+        "exports": 3175.0,
+        "total_use": 16155.0,
+        "ending_stocks": 1858.0,
+        "stocks_to_use_pct": 11.501083255957907,
+        "export_share_pct": 19.653358093469514,
+        "unit": "Million Bushels",
+        "production_mom": 0.0,
+        "exports_mom": -100.0,
+        "total_use_mom": -100.0,
+        "ending_stocks_mom": 100.0
+      }
+    ],
+    "old_crop": {
+      "market_year": "2026/27",
+      "crop": "old_crop",
+      "proj_est_flag": "Proj.",
+      "production": 15893.0,
+      "domestic_use": 12980.0,
+      "exports": 3175.0,
+      "total_use": 16155.0,
+      "ending_stocks": 1858.0,
+      "stocks_to_use_pct": 11.501083255957907,
+      "export_share_pct": 19.653358093469514,
+      "unit": "Million Bushels",
+      "production_mom": 0.0,
+      "exports_mom": -100.0,
+      "total_use_mom": -100.0,
+      "ending_stocks_mom": 100.0
+    },
+    "new_crop": null,
+    "prior": {
+      "market_year": "2025/26",
+      "crop": "prior",
+      "proj_est_flag": "Est.",
+      "production": 16964.0,
+      "domestic_use": 13022.0,
+      "exports": 3429.0,
+      "total_use": 16451.0,
+      "ending_stocks": 2095.0,
+      "stocks_to_use_pct": 12.734788158774544,
+      "export_share_pct": 20.843717707130267,
+      "unit": "Million Bushels",
+      "production_mom": 0.0,
+      "exports_mom": 0.0,
+      "total_use_mom": 0.0,
+      "ending_stocks_mom": 0.0
+    }
+  }
 }

@@ -74,6 +74,13 @@ def test_scenario_stub(monkeypatch):
     s = get_scenario()
     assert s.source == "stub", "offline CI must report source=stub"
     assert s.narrative.strip(), "scenario narrative must be non-empty"
+    forecast = get_forecast()
+    if forecast.term_structure and forecast.term_structure.structure:
+        assert forecast.term_structure.structure in s.narrative
+    if forecast.fundamentals and forecast.fundamentals.old_crop:
+        stu = forecast.fundamentals.new_crop or forecast.fundamentals.old_crop
+        if stu and stu.stocks_to_use_pct is not None:
+            assert f"{stu.stocks_to_use_pct:.1f}%" in s.narrative
 
 
 def test_regime_label_is_canonical():

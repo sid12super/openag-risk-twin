@@ -23,11 +23,10 @@ Features and architectural changes scoped for v2 and beyond. v1 is locked to the
 - **Satellite imagery**: NDVI, insolation, precipitation proxies
 - **Ethanol crack spreads**: Energy market coupling
 - **Basis curves**: Historical cash-to-futures relationships
-- **Term-structure shape (contango/backwardation)**: deferred from v1 — needs ≥2
-  points on the corn futures curve, but v1 ingests only front-month `ZC=F`. Add a
-  deferred contract (a later delivery month) to compute curve slope, then restore
-  term-structure shape as a regime characterization + model feature. Data-scope
-  change, not a Week 3 task.
+- **Term-structure as a model feature**: the dashboard now shows the live 1-year
+  corn curve and old/new-crop spread as risk context. Feeding curve slope into
+  the point forecast or the CQR interval remains deferred until it can be
+  walk-forward validated.
 
 ## Infrastructure
 

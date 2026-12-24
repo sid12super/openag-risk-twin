@@ -29,6 +29,10 @@ RegimeLabel = Literal[
 ]
 
 ScenarioSource = Literal["stub", "kimi-k2.6"]
+CurveCrop = Literal["old_crop", "new_crop"]
+CurveStructure = Literal["contango", "backwardation", "flat"]
+LayerStatus = Literal["ok", "partial", "unavailable"]
+BalanceCrop = Literal["prior", "old_crop", "new_crop"]
 
 
 # --- Leaf models -----------------------------------------------------------
@@ -79,6 +83,70 @@ class Evaluation(BaseModel):
     )
 
 
+class CurvePoint(BaseModel):
+    """One listed CBOT corn delivery on the live 1-year curve."""
+
+    contract: str
+    label: str
+    delivery_month: str = Field(description="YYYY-MM delivery month")
+    month_code: str
+    price: float | None = Field(default=None, description="settlement, cents/bu")
+    spread_vs_front_cents: float | None = None
+    spread_vs_front_pct: float | None = None
+    crop: CurveCrop
+
+
+class TermStructure(BaseModel):
+    """Live corn futures curve. Context only — not a point-forecast input."""
+
+    status: LayerStatus
+    as_of: Date | None = None
+    points: list[CurvePoint] = Field(default_factory=list)
+    front_contract: str | None = None
+    deferred_contract: str | None = None
+    front_to_12m_spread_cents: float | None = None
+    front_to_12m_spread_pct: float | None = None
+    structure: CurveStructure | None = None
+    old_crop_contract: str | None = None
+    new_crop_contract: str | None = None
+    old_new_spread_cents: float | None = Field(
+        default=None,
+        description="old-crop (Jul if listed) minus new-crop Dec, cents",
+    )
+    old_new_spread_pct: float | None = None
+
+
+class BalanceSheetYear(BaseModel):
+    market_year: str
+    crop: BalanceCrop
+    proj_est_flag: str | None = None
+    production: float | None = None
+    domestic_use: float | None = None
+    exports: float | None = None
+    total_use: float | None = None
+    ending_stocks: float | None = None
+    stocks_to_use_pct: float | None = None
+    export_share_pct: float | None = None
+    unit: str = "Million Bushels"
+    production_mom: float | None = None
+    exports_mom: float | None = None
+    total_use_mom: float | None = None
+    ending_stocks_mom: float | None = None
+
+
+class Fundamentals(BaseModel):
+    """Latest USDA WASDE US corn balance sheet. Context only."""
+
+    status: LayerStatus
+    report_date: Date | None = None
+    report_label: str | None = None
+    unit: str = "Million Bushels"
+    years: list[BalanceSheetYear] = Field(default_factory=list)
+    old_crop: BalanceSheetYear | None = None
+    new_crop: BalanceSheetYear | None = None
+    prior: BalanceSheetYear | None = None
+
+
 # --- Endpoint response models ---------------------------------------------
 
 class ForecastResponse(BaseModel):
@@ -91,6 +159,14 @@ class ForecastResponse(BaseModel):
     interval_80: Interval80
     regime: Regime
     history: list[HistoryPoint] = Field(min_length=1)
+    term_structure: TermStructure | None = Field(
+        default=None,
+        description="optional live 1-year corn curve; omitted by older artifacts",
+    )
+    fundamentals: Fundamentals | None = Field(
+        default=None,
+        description="optional WASDE US corn balance sheet; omitted by older artifacts",
+    )
 
     @model_validator(mode="after")
     def _coherent(self) -> "ForecastResponse":

@@ -69,9 +69,12 @@ _SYSTEM = (
     "percentiles, intervals, or confidence levels. Write exactly one paragraph "
     "(3-5 sentences), concrete about what the next 30 days means for a marketing "
     "or hedging decision. "
-    "Refer to nearby corn futures generally; do not name a specific contract month. "
-    "Reason only from the price, regime, and range provided — do not invent specific "
-    "support or resistance levels, price targets, or order instructions."
+    "Refer to nearby corn futures generally. You may name the live curve structure "
+    "(carry/contango, inversion/backwardation, or flat), the old-crop vs new-crop "
+    "spread, USDA stocks-to-use, and export share of use when those figures are "
+    "supplied. Reason only from the numbers provided — do not invent specific "
+    "support or resistance levels, price targets, contract settlements, WASDE "
+    "figures, or order instructions."
 )
 
 _REGIME_PLAIN = {
@@ -85,6 +88,47 @@ _REGIME_PLAIN = {
 }
 
 _scenario_cache: dict[str, ScenarioResponse] = {}
+
+
+def _curve_clause(f) -> str:
+    ts = getattr(f, "term_structure", None)
+    if ts is None or ts.status == "unavailable" or not ts.points:
+        return ""
+    bits = []
+    if ts.structure and ts.front_to_12m_spread_cents is not None:
+        bits.append(
+            f"the live 1-year futures curve is in {ts.structure} "
+            f"({ts.front_to_12m_spread_cents:+.1f} cents from the front month to the deferred contract)"
+        )
+    if ts.old_new_spread_cents is not None:
+        bits.append(
+            f"the old-crop vs new-crop spread is {ts.old_new_spread_cents:+.1f} cents"
+        )
+    if not bits:
+        return ""
+    return " On the board, " + "; ".join(bits) + "."
+
+
+def _fundamentals_clause(f) -> str:
+    fund = getattr(f, "fundamentals", None)
+    if fund is None or fund.status == "unavailable":
+        return ""
+    sheet = fund.new_crop or fund.old_crop
+    if sheet is None:
+        return ""
+    bits = []
+    year = sheet.market_year
+    crop_word = "new-crop" if sheet.crop == "new_crop" else "current-crop"
+    if sheet.stocks_to_use_pct is not None:
+        bits.append(f"{crop_word} {year} stocks-to-use is {sheet.stocks_to_use_pct:.1f}%")
+    if sheet.export_share_pct is not None:
+        bits.append(f"exports are {sheet.export_share_pct:.1f}% of total use")
+    if sheet.exports is not None:
+        bits.append(f"the export projection is {sheet.exports:.0f} million bushels")
+    if not bits:
+        return ""
+    label = fund.report_label or "the latest WASDE"
+    return f" USDA's {label} balance sheet shows " + "; ".join(bits) + "."
 
 
 def _build_prompt(f) -> str:
@@ -101,7 +145,8 @@ def _build_prompt(f) -> str:
     return (
         f"Corn (CME ZC=F) is trading near {last:.0f} cents and the market is in {regime_txt}. "
         f"Over the next 30 days the plausible price range is about {low:.0f} to {high:.0f} cents, "
-        f"with the balance of risk leaning {skew}. Write the scenario note."
+        f"with the balance of risk leaning {skew}."
+        f"{_curve_clause(f)}{_fundamentals_clause(f)} Write the scenario note."
     )
 
 
@@ -110,6 +155,7 @@ def _fallback(f) -> ScenarioResponse:
         f"Corn is near {f.last_price:.0f} cents in {_REGIME_PLAIN.get(f.regime.label, 'the current regime')}. "
         f"The 30-day range looks like roughly {f.interval_80.low:.0f} to {f.interval_80.high:.0f} cents — "
         f"plan marketing and hedging coverage around that span."
+        f"{_curve_clause(f)}{_fundamentals_clause(f)}"
     )
     return ScenarioResponse(
         as_of=f.as_of, regime=f.regime.label, narrative=note, source="stub"

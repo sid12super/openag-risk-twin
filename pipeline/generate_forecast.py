@@ -16,6 +16,7 @@ import duckdb
 import joblib
 
 from backend.schemas import ForecastResponse, HistoryPoint, ModelCardResponse
+from pipeline.sources import curve_yf, wasde
 
 
 def locate_root() -> Path:
@@ -34,6 +35,47 @@ def load_panel(root: Path) -> pd.DataFrame:
     panel["Date"] = pd.to_datetime(panel["Date"]).astype("datetime64[ns]")
     panel = panel.set_index("Date")
     return panel
+
+
+def load_wasde_raw(root: Path) -> pd.DataFrame:
+    """WASDE corn rows from the committed CSV cache, then the warehouse.
+
+    The warehouse dedupe key can collapse US bushel rows with World MMT rows
+    that share ReportDate/Attribute/MarketYear, so the CSV cache is the
+    source of truth for the balance-sheet layer. Missing months are skipped.
+    """
+    try:
+        cached = wasde.fetch_all(start_year=2021, download=False)
+        if cached is not None and not cached.empty:
+            return cached
+    except Exception:
+        pass
+    db_path = root / "data" / "openag.duckdb"
+    if db_path.exists():
+        try:
+            con = duckdb.connect(str(db_path), read_only=True)
+            try:
+                frame = con.sql("SELECT * FROM wasde").df()
+            finally:
+                con.close()
+            if frame is not None and not frame.empty:
+                return frame
+        except Exception:
+            pass
+    return pd.DataFrame()
+
+
+def attach_context_layers(forecast_dict: dict, root: Path, as_of) -> dict:
+    """Attach curve + WASDE context. Failures become unavailable snapshots."""
+    try:
+        forecast_dict["term_structure"] = curve_yf.term_structure_snapshot(as_of)
+    except Exception:
+        forecast_dict["term_structure"] = curve_yf.unavailable_snapshot(as_of)
+    try:
+        forecast_dict["fundamentals"] = wasde.fundamentals_snapshot(load_wasde_raw(root))
+    except Exception:
+        forecast_dict["fundamentals"] = wasde.unavailable_fundamentals()
+    return forecast_dict
 
 
 def engineer_features(panel: pd.DataFrame) -> pd.DataFrame:
@@ -179,6 +221,10 @@ def generate_forecast_json(root: Path, quantile_models, cqr_calibration) -> dict
             {"date": h.date, "close": h.close} for h in history
         ],
     }
+
+    # Context layers sit beside the calibrated cone; they never enter the
+    # vanilla feature vector or the random-walk center.
+    attach_context_layers(forecast_dict, root, as_of)
 
     # Validate by constructing the Pydantic model
     ForecastResponse(**forecast_dict)

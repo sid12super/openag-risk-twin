@@ -64,8 +64,28 @@ def load_prices(con) -> pd.DataFrame:
     return prices
 
 
+def _empty_wasde_panel() -> pd.DataFrame:
+    return pd.DataFrame(
+        {
+            "ReportDate": pd.Series(dtype="datetime64[ns]"),
+            "corn_ending_stocks_mmt": pd.Series(dtype="float"),
+        }
+    )
+
+
 def prep_wasde(wasde_raw: pd.DataFrame) -> pd.DataFrame:
+    """Ending-stocks series for the modeling panel.
+
+    Missing historical WASDE months (or an empty warehouse table) yield an
+    empty frame so the as-of join still runs. Extra balance-sheet fields used
+    by the dashboard live in `pipeline.sources.wasde` and are not joined here.
+    """
+    if wasde_raw is None or wasde_raw.empty:
+        return _empty_wasde_panel()
     w = wasde_raw.copy()
+    needed = {"Commodity", "Attribute", "Region", "MarketYear", "ReportDate", "Value"}
+    if needed - set(w.columns):
+        return _empty_wasde_panel()
     # text "Month Year" -> real date
     w["ReportDate"] = pd.to_datetime(w["ReportDate"], format="%B %Y", errors="coerce")
     es = w[
@@ -73,9 +93,13 @@ def prep_wasde(wasde_raw: pd.DataFrame) -> pd.DataFrame:
         & w["Attribute"].astype(str).str.strip().eq("Ending Stocks")
         & w["Region"].astype(str).str.contains("United States", case=False, na=False)
     ].copy()
-    es = es[es["AnnualQuarterFlag"].astype(str).str.contains("Annual", case=False, na=False)]
-    es = es[es["MarketYear"].astype(str).str.contains("/")]  # drop NaN-marketing-year aggregate
+    if "AnnualQuarterFlag" in es.columns:
+        es = es[es["AnnualQuarterFlag"].astype(str).str.contains("Annual", case=False, na=False)]
+    es = es[es["MarketYear"].astype(str).str.contains("/", na=False)]  # drop NaN-marketing-year aggregate
     es["Value"] = pd.to_numeric(es["Value"], errors="coerce")
+    es = es.dropna(subset=["ReportDate", "Value"])
+    if es.empty:
+        return _empty_wasde_panel()
     es = (
         es.sort_values(["ReportDate", "MarketYear"])
         .groupby("ReportDate", as_index=False)
@@ -88,6 +112,18 @@ def prep_wasde(wasde_raw: pd.DataFrame) -> pd.DataFrame:
 
 
 def prep_cftc(cftc_raw: pd.DataFrame) -> pd.DataFrame:
+    empty = pd.DataFrame(
+        {
+            "report_date": pd.Series(dtype="datetime64[ns]"),
+            "spec_net": pd.Series(dtype="float"),
+            "spec_net_pct_oi": pd.Series(dtype="float"),
+        }
+    )
+    if cftc_raw is None or cftc_raw.empty:
+        return empty
+    needed = {"report_date", "noncomm_long", "noncomm_short", "open_interest"}
+    if needed - set(cftc_raw.columns):
+        return empty
     cftc = cftc_raw.copy()
     cftc["report_date"] = to_ns(cftc["report_date"])
     cftc["spec_net"] = cftc["noncomm_long"] - cftc["noncomm_short"]
@@ -96,6 +132,14 @@ def prep_cftc(cftc_raw: pd.DataFrame) -> pd.DataFrame:
 
 
 def prep_drought(drought_raw: pd.DataFrame) -> pd.DataFrame:
+    empty = pd.DataFrame(
+        {
+            "mapDate": pd.Series(dtype="datetime64[ns]"),
+            "drought_stress": pd.Series(dtype="float"),
+        }
+    )
+    if drought_raw is None or drought_raw.empty or "mapDate" not in drought_raw.columns:
+        return empty
     dr = drought_raw.copy()
     dr["mapDate"] = to_ns(dr["mapDate"])
     dr["drought_stress"] = pd.to_numeric(dr.get("d2"), errors="coerce")
@@ -103,6 +147,9 @@ def prep_drought(drought_raw: pd.DataFrame) -> pd.DataFrame:
 
 
 def prep_macro(macro_raw: pd.DataFrame) -> pd.DataFrame:
+    empty = pd.DataFrame({"date": pd.Series(dtype="datetime64[ns]")})
+    if macro_raw is None or macro_raw.empty or "date" not in macro_raw.columns:
+        return empty
     mac = macro_raw.copy()
     mac["date"] = to_ns(mac["date"])
     return mac.sort_values("date")
@@ -132,10 +179,18 @@ def main():
 
     con = duckdb.connect(str(db_path))  # read-write
     prices = load_prices(con)
-    wasde_raw = con.sql("SELECT * FROM wasde").df()
-    cftc_raw = con.sql("SELECT * FROM cftc").df()
-    drought_raw = con.sql("SELECT * FROM drought").df()
-    macro_raw = con.sql("SELECT * FROM macro").df()
+
+    def _table(name: str) -> pd.DataFrame:
+        try:
+            return con.sql(f"SELECT * FROM {name}").df()
+        except Exception:
+            print(f"  {name}: missing from warehouse — joining empty", flush=True)
+            return pd.DataFrame()
+
+    wasde_raw = _table("wasde")
+    cftc_raw = _table("cftc")
+    drought_raw = _table("drought")
+    macro_raw = _table("macro")
 
     es = prep_wasde(wasde_raw)
     cftc = prep_cftc(cftc_raw)

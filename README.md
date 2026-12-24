@@ -9,9 +9,9 @@ This is not a price predictor. Across a 2020–2026 walk-forward evaluation, no 
 
 **Three views:**
 
-- **Forecast** — the 30-day outlook as an uncertainty cone: a random-walk center with a conformal-calibrated 80% band.
+- **Forecast** — the 30-day outlook as an uncertainty cone: a random-walk center with a conformal-calibrated 80% band, plus the live 1-year corn futures curve and the latest USDA WASDE balance sheet as regime context.
 - **Model card** — what the model is, what it can and can't do, and the coverage it actually achieves.
-- **Scenario** — a producer-facing narration of the current band and regime.
+- **Scenario** — a producer-facing narration of the current band, regime, curve structure, and WASDE stocks-to-use / export pace.
 
 ## Architecture
 
@@ -26,7 +26,7 @@ weekday cron (GitHub Action)
                                    │
             thin FastAPI: load → validate (Pydantic contract) → serve
                                    │
-            Next.js on Vercel renders the uncertainty cone
+            Next.js on Vercel renders the cone, curve, and WASDE context
 ```
 
 The API holds no model. It loads the committed JSON, validates it against a frozen Pydantic contract, and serves `/forecast`, `/model-card`, `/status`, and `/scenario`. Because the forecast is recomputed and committed every weekday, the served outlook advances with the data while the request path stays trivial — which is what lets the whole thing run on free tiers for $0.
@@ -87,7 +87,7 @@ The headline result is that **volatility alone cannot define a regime.** The spr
 
 ### Limits, stated plainly
 
-Detection uses front-month price only; term-structure shape (contango/backwardation) needs a second curve point and is deferred. Positioning and fundamentals are uncovered before 2021. The seven-regime segmentation is deliberately parsimonious — smaller wiggles such as the 2019 bump and the COVID dip were not carved out because they did not survive validation. The value of this analysis is not that it forecasts the next regime; it is that it makes the *current* regime, and its distance from its neighbors, explicit and measurable.
+Detection uses front-month price only. The live 1-year curve is shown on the dashboard as context and is not used to detect regimes. Positioning and fundamentals are uncovered before 2021. The seven-regime segmentation is deliberately parsimonious — smaller wiggles such as the 2019 bump and the COVID dip were not carved out because they did not survive validation. The value of this analysis is not that it forecasts the next regime; it is that it makes the *current* regime, and its distance from its neighbors, explicit and measurable.
 
 ### Why this feeds the model
 
@@ -237,7 +237,7 @@ uv run python -m pipeline.generate_forecast  # panel → forecast.json + model_c
 
 `generate_forecast` writes contract-shaped `backend/data/forecast.json` and `model_card.json`, validated against the Pydantic models before they're written. It requires the serialized models in `backend/models/` and will not publish an uncalibrated fallback interval. The analysis behind each section lives in `notebooks/01_regime_analysis` through `04_conformal`; the canonical panel construction (as-of joins, features, pinned regime breaks) is `pipeline/build_panel.py`.
 
-WASDE monthly CSVs are cached in `data/raw/` (committed, because the refresh job reads them cache-first). Copy `.env.example` to `.env` and set `FRED_API_KEY` before rebuilding the warehouse. `MOONSHOT_API_KEY` is optional: without it, `/scenario` returns the deterministic stub note.
+WASDE monthly CSVs are cached in `data/raw/` (committed, because the refresh job reads them cache-first). A monthly Action tries the current report during the USDA publish window and commits any new CSV; if that download fails, the daily refresh keeps using the latest cache and warns when that cache is more than 40 days old. Copy `.env.example` to `.env` and set `FRED_API_KEY` before rebuilding the warehouse. `MOONSHOT_API_KEY` is optional: without it, `/scenario` returns the deterministic stub note.
 
 ### Local API and dashboard
 
@@ -256,7 +256,7 @@ Checks: `uv run ruff check .`, `uv run pytest`, and in `frontend/`: `npm run typ
 Stated plainly, so the scope is honest:
 
 - **Single commodity, single horizon** — corn front-month only, 30-day forecast only.
-- **Front-month price only** — no term-structure (contango/backwardation) feature; that needs a second curve point.
+- **Front-month price for the model** — the live 1-year curve and WASDE balance sheet are dashboard context only; they are not inputs to the random-walk center or the CQR interval.
 - **Fundamentals coverage begins 2021**, which is exactly why regime features don't lift the point forecast (see the lift test).
 - **The model is a fixed serialized artifact** — the daily refresh updates *data*, not the model; retraining-on-refresh and champion-challenger are v2.
 - **No live monitoring in v1** — coverage is measured in the calibration notebook, but automated drift/performance instrumentation (NannyML, Evidently) is a documented v2 candidate.

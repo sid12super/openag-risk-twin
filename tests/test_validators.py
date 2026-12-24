@@ -1,7 +1,7 @@
 # tests/test_validators.py
 import pandas as pd
 import pytest
-from pipeline.sources import cftc, drought, macro_fred, prices_yf, wasde
+from pipeline.sources import cftc, curve_yf, drought, macro_fred, prices_yf, wasde
 
 
 def test_prices_rejects_empty():
@@ -48,4 +48,8 @@ def test_fred_requires_series():
 
 def test_drought_accepts_good():
     drought.validate(pd.DataFrame({"mapDate": ["20260101"], "d0": [1], "d4": [0]}))
+
+
+def test_curve_validate_accepts_empty():
+    curve_yf.validate(pd.DataFrame())
 
