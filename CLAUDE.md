@@ -44,7 +44,7 @@ openag-risk-twin/
 ├── .env.example                          # committed; .env is gitignored
 ├── docs/         # SCOPE, PLAN, RESEARCH_NOTES, v2-ideas
 ├── pipeline/
-│   ├── sources/  # prices_yf, wasde, cftc, drought, macro_fred
+│   ├── sources/  # prices_yf, curve_yf, wasde, cftc, drought, macro_fred
 │   ├── healthcheck.py
 │   ├── build_duckdb.py
 │   ├── build_panel.py

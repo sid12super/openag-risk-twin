@@ -1,6 +1,6 @@
 import pandas as pd
 
-from pipeline.build_panel import REGIME_LABELS, build_panel
+from pipeline.build_panel import REGIME_LABELS, build_panel, prep_wasde
 
 
 def _empty_sources():
@@ -62,3 +62,23 @@ def test_pinned_breaks_assign_canonical_regimes():
         "low_23_26",
     ]
     assert set(labels) <= set(REGIME_LABELS)
+
+
+def test_prep_wasde_tolerates_missing_months_and_empty_table():
+    empty = prep_wasde(pd.DataFrame())
+    assert list(empty.columns) == ["ReportDate", "corn_ending_stocks_mmt"]
+    assert empty.empty
+
+    partial = pd.DataFrame(
+        {
+            "Commodity": ["Corn"],
+            "Attribute": ["Production"],
+            "Region": ["United States"],
+            "MarketYear": ["2025/26"],
+            "ReportDate": ["May 2026"],
+            "AnnualQuarterFlag": ["Annual"],
+            "Value": [17021],
+        }
+    )
+    # Production-only month has no ending-stocks rows; join key stays empty.
+    assert prep_wasde(partial).empty

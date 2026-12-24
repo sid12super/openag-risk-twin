@@ -1,6 +1,239 @@
 {
   "components": {
     "schemas": {
+      "BalanceSheetYear": {
+        "properties": {
+          "crop": {
+            "enum": [
+              "prior",
+              "old_crop",
+              "new_crop"
+            ],
+            "title": "Crop",
+            "type": "string"
+          },
+          "domestic_use": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Domestic Use"
+          },
+          "ending_stocks": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ending Stocks"
+          },
+          "ending_stocks_mom": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ending Stocks Mom"
+          },
+          "export_share_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Export Share Pct"
+          },
+          "exports": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exports"
+          },
+          "exports_mom": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exports Mom"
+          },
+          "market_year": {
+            "title": "Market Year",
+            "type": "string"
+          },
+          "production": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Production"
+          },
+          "production_mom": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Production Mom"
+          },
+          "proj_est_flag": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proj Est Flag"
+          },
+          "stocks_to_use_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stocks To Use Pct"
+          },
+          "total_use": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Use"
+          },
+          "total_use_mom": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Use Mom"
+          },
+          "unit": {
+            "default": "Million Bushels",
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "market_year",
+          "crop"
+        ],
+        "title": "BalanceSheetYear",
+        "type": "object"
+      },
+      "CurvePoint": {
+        "description": "One listed CBOT corn delivery on the live 1-year curve.",
+        "properties": {
+          "contract": {
+            "title": "Contract",
+            "type": "string"
+          },
+          "crop": {
+            "enum": [
+              "old_crop",
+              "new_crop"
+            ],
+            "title": "Crop",
+            "type": "string"
+          },
+          "delivery_month": {
+            "description": "YYYY-MM delivery month",
+            "title": "Delivery Month",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "month_code": {
+            "title": "Month Code",
+            "type": "string"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "settlement, cents/bu",
+            "title": "Price"
+          },
+          "spread_vs_front_cents": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spread Vs Front Cents"
+          },
+          "spread_vs_front_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spread Vs Front Pct"
+          }
+        },
+        "required": [
+          "contract",
+          "label",
+          "delivery_month",
+          "month_code",
+          "crop"
+        ],
+        "title": "CurvePoint",
+        "type": "object"
+      },
       "Evaluation": {
         "properties": {
           "oos_period": {
@@ -42,6 +275,17 @@
             "title": "As Of",
             "type": "string"
           },
+          "fundamentals": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Fundamentals"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "optional WASDE US corn balance sheet; omitted by older artifacts"
+          },
           "history": {
             "items": {
               "$ref": "#/components/schemas/HistoryPoint"
@@ -70,6 +314,17 @@
           },
           "regime": {
             "$ref": "#/components/schemas/Regime"
+          },
+          "term_structure": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TermStructure"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "optional live 1-year corn curve; omitted by older artifacts"
           }
         },
         "required": [
@@ -82,6 +337,90 @@
           "history"
         ],
         "title": "ForecastResponse",
+        "type": "object"
+      },
+      "Fundamentals": {
+        "description": "Latest USDA WASDE US corn balance sheet. Context only.",
+        "properties": {
+          "new_crop": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BalanceSheetYear"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "old_crop": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BalanceSheetYear"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "prior": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BalanceSheetYear"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "report_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report Date"
+          },
+          "report_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report Label"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "partial",
+              "unavailable"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "unit": {
+            "default": "Million Bushels",
+            "title": "Unit",
+            "type": "string"
+          },
+          "years": {
+            "items": {
+              "$ref": "#/components/schemas/BalanceSheetYear"
+            },
+            "title": "Years",
+            "type": "array"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "Fundamentals",
         "type": "object"
       },
       "HealthResponse": {
@@ -259,6 +598,149 @@
           "source"
         ],
         "title": "ScenarioResponse",
+        "type": "object"
+      },
+      "TermStructure": {
+        "description": "Live corn futures curve. Context only \u2014 not a point-forecast input.",
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "deferred_contract": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deferred Contract"
+          },
+          "front_contract": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Front Contract"
+          },
+          "front_to_12m_spread_cents": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Front To 12M Spread Cents"
+          },
+          "front_to_12m_spread_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Front To 12M Spread Pct"
+          },
+          "new_crop_contract": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Crop Contract"
+          },
+          "old_crop_contract": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Old Crop Contract"
+          },
+          "old_new_spread_cents": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "old-crop (Jul if listed) minus new-crop Dec, cents",
+            "title": "Old New Spread Cents"
+          },
+          "old_new_spread_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Old New Spread Pct"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/CurvePoint"
+            },
+            "title": "Points",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "partial",
+              "unavailable"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "structure": {
+            "anyOf": [
+              {
+                "enum": [
+                  "contango",
+                  "backwardation",
+                  "flat"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Structure"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "TermStructure",
         "type": "object"
       }
     }

@@ -50,6 +50,12 @@ def test_forecast():
     assert "date" in data["history"][0]
     assert "close" in data["history"][0]
     assert data["history"][-1]["date"] == data["as_of"]
+    # Optional context layers are backwards compatible: present or omitted.
+    if data.get("term_structure"):
+        assert data["term_structure"]["status"] in {"ok", "partial", "unavailable"}
+        assert isinstance(data["term_structure"]["points"], list)
+    if data.get("fundamentals"):
+        assert data["fundamentals"]["status"] in {"ok", "partial", "unavailable"}
 
 
 def test_scenario(monkeypatch):

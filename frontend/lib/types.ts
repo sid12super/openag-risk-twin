@@ -41,6 +41,66 @@ export interface HistoryPoint {
   close: number;
 }
 
+export type CurveCrop = "old_crop" | "new_crop";
+export type CurveStructure = "contango" | "backwardation" | "flat";
+export type LayerStatus = "ok" | "partial" | "unavailable";
+export type BalanceCrop = "prior" | "old_crop" | "new_crop";
+
+export interface CurvePoint {
+  contract: string;
+  label: string;
+  delivery_month: string;
+  month_code: string;
+  price: number | null;
+  spread_vs_front_cents: number | null;
+  spread_vs_front_pct: number | null;
+  crop: CurveCrop;
+}
+
+export interface TermStructure {
+  status: LayerStatus;
+  as_of: string | null;
+  points: CurvePoint[];
+  front_contract: string | null;
+  deferred_contract: string | null;
+  front_to_12m_spread_cents: number | null;
+  front_to_12m_spread_pct: number | null;
+  structure: CurveStructure | null;
+  old_crop_contract: string | null;
+  new_crop_contract: string | null;
+  old_new_spread_cents: number | null;
+  old_new_spread_pct: number | null;
+}
+
+export interface BalanceSheetYear {
+  market_year: string;
+  crop: BalanceCrop;
+  proj_est_flag: string | null;
+  production: number | null;
+  domestic_use: number | null;
+  exports: number | null;
+  total_use: number | null;
+  ending_stocks: number | null;
+  stocks_to_use_pct: number | null;
+  export_share_pct: number | null;
+  unit: string;
+  production_mom: number | null;
+  exports_mom: number | null;
+  total_use_mom: number | null;
+  ending_stocks_mom: number | null;
+}
+
+export interface Fundamentals {
+  status: LayerStatus;
+  report_date: string | null;
+  report_label: string | null;
+  unit: string;
+  years: BalanceSheetYear[];
+  old_crop: BalanceSheetYear | null;
+  new_crop: BalanceSheetYear | null;
+  prior: BalanceSheetYear | null;
+}
+
 export interface ForecastResponse {
   as_of: string;
   horizon_days: number;
@@ -49,6 +109,8 @@ export interface ForecastResponse {
   interval_80: Interval80;
   regime: Regime;
   history: HistoryPoint[];
+  term_structure?: TermStructure | null;
+  fundamentals?: Fundamentals | null;
 }
 
 export interface Evaluation {

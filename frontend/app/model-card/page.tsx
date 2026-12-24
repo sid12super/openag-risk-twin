@@ -44,7 +44,7 @@ export default function ModelCardPage() {
   }));
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 animate-[fadeIn_400ms_ease-out]">
       <div>
         <p className="text-xs uppercase tracking-widest text-[--muted] mb-6">
           {data.model} · {data.target}
@@ -118,6 +118,9 @@ export default function ModelCardPage() {
         <div className="pl-4 border-l-4 border-[--accent] max-w-2xl">
           <p className="text-base leading-relaxed text-[--ink]">{data.framing}</p>
         </div>
+        <p className="text-sm text-[--muted] max-w-2xl leading-relaxed">
+          The dashboard also shows the live 1-year futures curve and the USDA WASDE balance sheet. Those panels are regime context for marketing decisions; they are not features of the random-walk center or the CQR interval.
+        </p>
       </div>
 
       <div className="space-y-2 text-xs text-[--muted]">
