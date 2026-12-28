@@ -101,6 +101,23 @@ export interface Fundamentals {
   prior: BalanceSheetYear | null;
 }
 
+export interface CatalystBucketTilt {
+  bucket: CatalystBucket;
+  tilt: CatalystTilt;
+  similarity: number;
+  title: string;
+  item_count: number;
+}
+
+export interface CatalystPulse {
+  as_of?: string | null;
+  generated_at?: string | null;
+  status?: string | null;
+  item_count: number;
+  feed_status: Record<string, string>;
+  buckets: CatalystBucketTilt[];
+}
+
 export interface ForecastResponse {
   as_of: string;
   horizon_days: number;
@@ -111,6 +128,7 @@ export interface ForecastResponse {
   history: HistoryPoint[];
   term_structure?: TermStructure | null;
   fundamentals?: Fundamentals | null;
+  catalyst_pulse?: CatalystPulse | null;
 }
 
 export interface Evaluation {
@@ -118,6 +136,48 @@ export interface Evaluation {
   rmse: number;
   skill_vs_rw: number;
   per_year_rmse: Record<string, number>;
+  pinball_tail_mean?: number | null;
+  winkler?: number | null;
+  coverage?: number | null;
+  width?: number | null;
+  worst_regime?: string | null;
+  worst_regime_coverage?: number | null;
+}
+
+export interface IntervalScore {
+  pinball_tail_mean: number;
+  winkler: number;
+  coverage: number;
+  width?: number | null;
+  worst_regime?: string | null;
+  worst_regime_coverage?: number | null;
+}
+
+export interface RegimeCoverage {
+  regime: string;
+  baseline_coverage: number;
+  served_coverage: number;
+  n?: number | null;
+}
+
+export interface FeatureGroup {
+  id: string;
+  label: string;
+  count: number;
+  features: string[];
+  lag: string;
+  symbols: string[];
+}
+
+export interface IntervalLift {
+  variant: string;
+  baseline_name: string;
+  baseline_feature_count: number;
+  served_feature_count: number;
+  coverage_band: number[];
+  served: IntervalScore;
+  baseline: IntervalScore;
+  regimes: RegimeCoverage[];
 }
 
 export interface ModelCardResponse {
@@ -128,6 +188,8 @@ export interface ModelCardResponse {
   evaluation: Evaluation;
   data_sources: string[];
   framing: string;
+  feature_groups?: FeatureGroup[] | null;
+  interval_lift?: IntervalLift | null;
 }
 
 export type CatalystBucket =
@@ -196,4 +258,5 @@ export interface ScenarioResponse {
   cards?: ScenarioCard[] | null;
   catalysts_as_of?: string | null;
   catalysts_generated_at?: string | null;
+  feed_status?: Record<string, string> | null;
 }

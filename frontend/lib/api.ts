@@ -39,6 +39,29 @@ function assertForecast(payload: unknown): types.ForecastResponse {
   ) {
     throw new ApiError('Forecast response failed contract checks');
   }
+  if (payload.catalyst_pulse != null) {
+    const pulse = payload.catalyst_pulse;
+    if (
+      !isRecord(pulse) ||
+      typeof pulse.item_count !== 'number' ||
+      !isRecord(pulse.feed_status) ||
+      !Array.isArray(pulse.buckets)
+    ) {
+      throw new ApiError('Forecast catalyst pulse failed contract checks');
+    }
+    for (const bucket of pulse.buckets) {
+      if (
+        !isRecord(bucket) ||
+        typeof bucket.bucket !== 'string' ||
+        typeof bucket.tilt !== 'string' ||
+        typeof bucket.similarity !== 'number' ||
+        typeof bucket.title !== 'string' ||
+        typeof bucket.item_count !== 'number'
+      ) {
+        throw new ApiError('Forecast catalyst pulse failed contract checks');
+      }
+    }
+  }
   return payload as unknown as types.ForecastResponse;
 }
 
@@ -98,6 +121,9 @@ function assertScenario(payload: unknown): types.ScenarioResponse {
       }
     }
   }
+  if (payload.feed_status != null && !isRecord(payload.feed_status)) {
+    throw new ApiError('Scenario feed status failed contract checks');
+  }
   return payload as unknown as types.ScenarioResponse;
 }
 
@@ -113,6 +139,39 @@ function assertModelCard(payload: unknown): types.ModelCardResponse {
     typeof payload.framing !== 'string'
   ) {
     throw new ApiError('Model card response failed contract checks');
+  }
+  if (payload.feature_groups != null) {
+    if (!Array.isArray(payload.feature_groups)) {
+      throw new ApiError('Model card feature groups failed contract checks');
+    }
+    for (const group of payload.feature_groups) {
+      if (
+        !isRecord(group) ||
+        typeof group.id !== 'string' ||
+        typeof group.label !== 'string' ||
+        typeof group.count !== 'number' ||
+        typeof group.lag !== 'string' ||
+        !Array.isArray(group.features) ||
+        !Array.isArray(group.symbols)
+      ) {
+        throw new ApiError('Model card feature groups failed contract checks');
+      }
+    }
+  }
+  if (payload.interval_lift != null) {
+    const lift = payload.interval_lift;
+    if (
+      !isRecord(lift) ||
+      typeof lift.variant !== 'string' ||
+      typeof lift.baseline_feature_count !== 'number' ||
+      typeof lift.served_feature_count !== 'number' ||
+      !Array.isArray(lift.coverage_band) ||
+      !isRecord(lift.served) ||
+      !isRecord(lift.baseline) ||
+      !Array.isArray(lift.regimes)
+    ) {
+      throw new ApiError('Model card interval lift failed contract checks');
+    }
   }
   return payload as unknown as types.ModelCardResponse;
 }

@@ -33,7 +33,12 @@
       "2024": 0.07757719325538652,
       "2025": 0.06343895675632383,
       "2026": 0.08983977498241547
-    }
+    },
+    "pinball_tail_mean": 0.017930401451439114,
+    "winkler": 0.35860802902878225,
+    "coverage": 0.7822814128546612,
+    "worst_regime": "burst_spr23",
+    "worst_regime_coverage": 0.4
   },
   "data_sources": [
     "yfinance ZC=F",
@@ -44,5 +49,141 @@
     "yfinance CL=F, DX-Y.NYB, BRL=X",
     "EIA weekly ethanol"
   ],
+  "feature_groups": [
+    {
+      "id": "price_seasonality",
+      "label": "Price & seasonality",
+      "count": 8,
+      "features": [
+        "ret_1",
+        "ret_5",
+        "ret_10",
+        "ret_21",
+        "ret_63",
+        "vol_21",
+        "sin_doy",
+        "cos_doy"
+      ],
+      "lag": "Same-session close",
+      "symbols": [
+        "ZC=F"
+      ]
+    },
+    {
+      "id": "cross_market",
+      "label": "Cross-market",
+      "count": 4,
+      "features": [
+        "cl_ret_21",
+        "cl_diff_21",
+        "dx_ret_21",
+        "brl_ret_21"
+      ],
+      "lag": "FX as-of join",
+      "symbols": [
+        "CL=F",
+        "DX-Y.NYB",
+        "BRL=X"
+      ]
+    },
+    {
+      "id": "eia_ethanol",
+      "label": "EIA ethanol",
+      "count": 4,
+      "features": [
+        "ethanol_prod_mbpd",
+        "ethanol_stocks_mbbl",
+        "ethanol_prod_chg_4w",
+        "ethanol_stocks_chg_4w"
+      ],
+      "lag": "EIA Wed lag",
+      "symbols": [
+        "ethanol prod",
+        "ethanol stocks"
+      ]
+    },
+    {
+      "id": "vol_ratio",
+      "label": "Short/long vol",
+      "count": 1,
+      "features": [
+        "vol_ratio_5_63"
+      ],
+      "lag": "Same-session vol",
+      "symbols": [
+        "vol_ratio_5_63"
+      ]
+    }
+  ],
+  "interval_lift": {
+    "variant": "combo_vol_ratio",
+    "baseline_name": "baseline",
+    "baseline_feature_count": 8,
+    "served_feature_count": 17,
+    "coverage_band": [
+      0.78,
+      0.84
+    ],
+    "served": {
+      "pinball_tail_mean": 0.017930401451439114,
+      "winkler": 0.35860802902878225,
+      "coverage": 0.7822814128546612,
+      "width": 0.24962760576276766,
+      "worst_regime": "burst_spr23",
+      "worst_regime_coverage": 0.4
+    },
+    "baseline": {
+      "pinball_tail_mean": 0.01836138659134776,
+      "winkler": 0.36722773182695523,
+      "coverage": 0.774174869716271,
+      "width": 0.24911635756532238,
+      "worst_regime": "burst_spr23",
+      "worst_regime_coverage": 0.34545454545454546
+    },
+    "regimes": [
+      {
+        "regime": "calm_16_21",
+        "baseline_coverage": 0.6968503937007874,
+        "served_coverage": 0.7322834645669292,
+        "n": 254
+      },
+      {
+        "regime": "breakout_21",
+        "baseline_coverage": 0.7,
+        "served_coverage": 0.7857142857142857,
+        "n": 70
+      },
+      {
+        "regime": "burst_spr21",
+        "baseline_coverage": 0.6153846153846154,
+        "served_coverage": 0.49230769230769234,
+        "n": 65
+      },
+      {
+        "regime": "high_21_22",
+        "baseline_coverage": 0.8,
+        "served_coverage": 0.8711864406779661,
+        "n": 295
+      },
+      {
+        "regime": "cooling_22_23",
+        "baseline_coverage": 0.95,
+        "served_coverage": 0.93125,
+        "n": 160
+      },
+      {
+        "regime": "burst_spr23",
+        "baseline_coverage": 0.34545454545454546,
+        "served_coverage": 0.4,
+        "n": 55
+      },
+      {
+        "regime": "low_23_26",
+        "baseline_coverage": 0.8019323671497585,
+        "served_coverage": 0.785024154589372,
+        "n": 828
+      }
+    ]
+  },
   "framing": "Risk-management infrastructure under regime uncertainty, not a point-accuracy predictor. The point forecast is the random walk. The 80% interval is an XGBoost quantile band, recentered on that random walk and conformal-calibrated. The served 80% interval uses combo_vol_ratio (tail pinball 0.01793, Winkler 0.35861, coverage 78.2%)."
 }
