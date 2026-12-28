@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 import re
 from datetime import date
@@ -17,6 +18,8 @@ from backend.schemas import (
     ScenarioCatalyst,
     ScenarioResponse,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class ArtifactError(RuntimeError):
@@ -503,7 +506,7 @@ def _kimi(f, items: list[ScenarioCatalyst], api_key: str) -> str:
                 {"role": "system", "content": system},
                 {"role": "user", "content": user},
             ],
-            "temperature": 0.4 if items else 0.6,
+            "temperature": 0.6,
             "top_p": 0.95,
             "max_tokens": 1100 if items else 400,
             "thinking": {"type": "disabled"},
@@ -512,6 +515,19 @@ def _kimi(f, items: list[ScenarioCatalyst], api_key: str) -> str:
     )
     response.raise_for_status()
     return response.json()["choices"][0]["message"]["content"].strip()
+
+
+def _kimi_failure_detail(exc: Exception) -> str:
+    """Short, secret-free description of a Moonshot failure."""
+    if isinstance(exc, httpx.HTTPStatusError):
+        text = (exc.response.text or "").replace("\n", " ").strip()
+        if len(text) > 180:
+            text = text[:180] + "..."
+        return f"HTTP {exc.response.status_code}: {text}"
+    message = str(exc).replace("\n", " ").strip()
+    if len(message) > 180:
+        message = message[:180] + "..."
+    return f"{type(exc).__name__}: {message}"
 
 
 def get_scenario() -> ScenarioResponse:
@@ -540,6 +556,9 @@ def get_scenario() -> ScenarioResponse:
             return result
         parsed = parse_kimi_cards(_extract_json(content), items)
         if parsed is None:
+            logger.warning(
+                "kimi-k2.6 scenario payload could not be parsed; using the stub"
+            )
             return _fallback(f, items, catalysts_as_of, generated_at, feed_status)
         narrative, cards = parsed
         if not cards:
@@ -556,7 +575,11 @@ def get_scenario() -> ScenarioResponse:
         )
         _scenario_cache[cache_key] = result  # cache only successful calls
         return result
-    except Exception:
+    except Exception as exc:
+        logger.warning(
+            "kimi-k2.6 scenario request failed (%s); using the stub",
+            _kimi_failure_detail(exc),
+        )
         return _fallback(f, items, catalysts_as_of, generated_at, feed_status)
 
 

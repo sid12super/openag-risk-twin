@@ -8,7 +8,7 @@ from datetime import date
 import pytest
 
 from backend.schemas import ScenarioCatalyst
-from backend.stubs import _SYSTEM, _SYSTEM_JSON, get_scenario, parse_kimi_cards
+from backend.stubs import _SYSTEM, _SYSTEM_JSON, _kimi, get_forecast, get_scenario, parse_kimi_cards
 
 pytestmark = pytest.mark.usefixtures("clear_scenario_cache")
 
@@ -177,6 +177,21 @@ def test_without_catalysts_kimi_stays_on_the_prose_prompt(monkeypatch):
     assert scenario.catalysts is None
     assert captured["json"]["messages"][0]["content"] == _SYSTEM
     assert captured["json"]["max_tokens"] == 400
+
+
+def test_kimi_sends_temperature_0_6_with_and_without_catalysts(monkeypatch):
+    captured: list[dict] = []
+
+    def fake_post(url, headers=None, json=None, timeout=None):
+        captured.append(json)
+        return _Response("ok")
+
+    monkeypatch.setattr("backend.stubs.httpx.post", fake_post)
+    forecast = get_forecast()
+    _kimi(forecast, [], "test-key")
+    _kimi(forecast, [_item()], "test-key")
+    assert [payload["temperature"] for payload in captured] == [0.6, 0.6]
+    assert all(payload["thinking"] == {"type": "disabled"} for payload in captured)
 
 
 def test_parse_rejects_a_payload_with_no_narrative():
