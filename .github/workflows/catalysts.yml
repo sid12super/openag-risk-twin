@@ -1,0 +1,51 @@
+name: catalysts
+
+# Weekday morning UTC, ahead of the noon forecast refresh. The shared
+# concurrency group keeps this job from running beside refresh.yml or wasde.yml.
+# No LLM key: filtering is a local ONNX model in the optional catalysts group.
+on:
+  schedule:
+    - cron: "0 11 * * 1-5"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+
+jobs:
+  catalysts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.13"
+
+      - name: Cache the local embedding model
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/fastembed
+          key: fastembed-bge-small-en-v1.5-v1
+
+      - name: Install runtime deps and the catalysts group
+        run: uv sync --no-dev --group catalysts
+
+      - name: Build catalyst artifact
+        env:
+          FASTEMBED_CACHE_PATH: ~/.cache/fastembed
+        run: uv run python -m pipeline.catalysts.generate
+
+      - name: Commit catalysts.json only
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add backend/data/catalysts.json
+          if git diff --staged --quiet; then
+            echo "No changes — skipping commit."
+          else
+            git commit -m "chore(data): daily catalyst refresh"
+            git push
+          fi

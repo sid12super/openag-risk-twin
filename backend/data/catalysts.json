@@ -1,0 +1,136 @@
+{
+  "as_of": "2026-12-28",
+  "generated_at": "2026-12-28T15:38:23+00:00",
+  "status": "ok",
+  "model": "BAAI/bge-small-en-v1.5",
+  "similarity_floor": 0.55,
+  "feed_status": {
+    "open_meteo": "ok",
+    "drought": "ok",
+    "federal_register": "ok",
+    "farm_progress": "ok",
+    "bing_news": "ok"
+  },
+  "items": [
+    {
+      "id": "9cc87e00b900",
+      "title": "US Corn Belt drought: Illinois and Nebraska show dryness on the latest map",
+      "source": "US Drought Monitor",
+      "url": "https://droughtmonitor.unl.edu/CurrentMap.aspx",
+      "published_at": "2026-12-22",
+      "bucket": "us_brazil_weather",
+      "similarity": 0.8293,
+      "snippet": "Iowa (IA, map 2026-12-22): 0% in D0\u2013D4, 0% in moderate drought or worse (D1\u2013D4), 0% in severe drought or worse (D2\u2013D4); Illinois (IL, map 2026-12-22): 56% in D0\u2013D4, 25% in moderate drought or worse (D1\u2013D4), 5% in severe drought or worse (D2\u2013D4); Nebraska (NE, map 2026-12-22): 46% in D0\u2013D4, 20% in moderate drought or worse (D1\u2013D4), 7% in severe drought or worse (D2\u2013D4)."
+    },
+    {
+      "id": "4ea666f27d22",
+      "title": "Brazil corn belt rainfall anomaly",
+      "source": "Open-Meteo",
+      "url": "https://api.open-meteo.com/v1/forecast?latitude=41.5868,40.1164,41.2565,-12.5458,-24.9555&longitude=-93.625,-88.2434,-95.9345,-55.7211,-53.4552&daily=precipitation_sum,temperature_2m_max,temperature_2m_min&past_days=30&forecast_days=14&timezone=auto",
+      "published_at": "2026-12-28",
+      "bucket": "us_brazil_weather",
+      "similarity": 0.8208,
+      "snippet": "Sorriso, Mato Grosso received 0.36 in over the last 7 days, against a 1.60 in weekly pace in the prior weeks; Cascavel, Parana received 0.88 in over the last 7 days, against a 3.61 in weekly pace in the prior weeks."
+    },
+    {
+      "id": "7c3f6a6fd226",
+      "title": "US Corn Belt rainfall anomaly",
+      "source": "Open-Meteo",
+      "url": "https://api.open-meteo.com/v1/forecast?latitude=41.5868,40.1164,41.2565,-12.5458,-24.9555&longitude=-93.625,-88.2434,-95.9345,-55.7211,-53.4552&daily=precipitation_sum,temperature_2m_max,temperature_2m_min&past_days=30&forecast_days=14&timezone=auto",
+      "published_at": "2026-12-28",
+      "bucket": "us_brazil_weather",
+      "similarity": 0.8134,
+      "snippet": "Des Moines, Iowa received 0.92 in over the last 7 days, about 2.7\u00d7 the prior weekly pace of 0.33 in; Champaign, Illinois received 1.37 in over the last 7 days, about 2.7\u00d7 the prior weekly pace of 0.50 in; Champaign, Illinois is forecast at 0.00 in over the next 7 days after a 0.70 in weekly pace; Omaha, Nebraska received 0.09 in over the last 7 days, against a 0.35 in weekly pace in the prior weeks."
+    },
+    {
+      "id": "c08295da2a04",
+      "title": "Brazil corn belt temperature anomaly",
+      "source": "Open-Meteo",
+      "url": "https://api.open-meteo.com/v1/forecast?latitude=41.5868,40.1164,41.2565,-12.5458,-24.9555&longitude=-93.625,-88.2434,-95.9345,-55.7211,-53.4552&daily=precipitation_sum,temperature_2m_max,temperature_2m_min&past_days=30&forecast_days=14&timezone=auto",
+      "published_at": "2026-12-28",
+      "bucket": "us_brazil_weather",
+      "similarity": 0.8036,
+      "snippet": "Sorriso, Mato Grosso hits 96\u00b0F on the warmest afternoon in this window; Cascavel, Parana ran warmer than the prior weeks (87\u00b0F vs 77\u00b0F average high)."
+    },
+    {
+      "id": "a3f62a28630b",
+      "title": "US Corn Belt temperature anomaly",
+      "source": "Open-Meteo",
+      "url": "https://api.open-meteo.com/v1/forecast?latitude=41.5868,40.1164,41.2565,-12.5458,-24.9555&longitude=-93.625,-88.2434,-95.9345,-55.7211,-53.4552&daily=precipitation_sum,temperature_2m_max,temperature_2m_min&past_days=30&forecast_days=14&timezone=auto",
+      "published_at": "2026-12-28",
+      "bucket": "us_brazil_weather",
+      "similarity": 0.787,
+      "snippet": "Des Moines, Iowa reached 10\u00b0F overnight in the last week; Des Moines, Iowa ran cooler than the prior weeks (40\u00b0F vs 48\u00b0F average high)."
+    },
+    {
+      "id": "f103c80caf0d",
+      "title": "Corn Prices Rally on Brazilian Weather Concerns: Is This a Breakout or a Year-End Trap?",
+      "source": "Yahoo Finance",
+      "url": "https://finance.yahoo.com/markets/commodities/articles/corn-prices-rally-brazilian-weather-190147475.html",
+      "published_at": "2026-12-21",
+      "bucket": "us_brazil_weather",
+      "similarity": 0.7544,
+      "snippet": "Brazilian weather concerns are lifting corn prices. But with declining trading volume, year-end farmer selling incentives, and an unconfirmed seasonal recovery, is this a breakout or a trap? Corn ..."
+    },
+    {
+      "id": "c3ab70656e8d",
+      "title": "USDA Exports: Unknown buys soybeans",
+      "source": "Farm Progress",
+      "url": "https://www.farmprogress.com/marketing/flash-sales",
+      "published_at": "2026-12-23",
+      "bucket": "exports_wasde",
+      "similarity": 0.75,
+      "snippet": "The 2026-27 marketing year for corn and soybeans began Sept. 1"
+    },
+    {
+      "id": "df0c48b82485",
+      "title": "El Ni\u00f1o cuts Brazil's corn forecast, threatens soy crop",
+      "source": "Farm Progress",
+      "url": "https://www.farmprogress.com/tv-and-radio/el-ni-o-cuts-brazil-s-corn-forecast-threatens-soy-crop",
+      "published_at": "2026-12-24",
+      "bucket": "us_brazil_weather",
+      "similarity": 0.7372,
+      "snippet": "Farm Progress America: El Ni\u00f1o is hitting Brazil's crops, with corn trimmed, soybean forecasts under pressure and Argentina poised to gain."
+    },
+    {
+      "id": "a9cb8f3f1428",
+      "title": "Corn edges higher on strong US export sales and ethanol output",
+      "source": "Moneyweb",
+      "url": "https://www.moneyweb.co.za/news/markets/corn-edges-higher-on-strong-us-export-sales-and-ethanol-output/",
+      "published_at": "2026-12-24",
+      "bucket": "exports_wasde",
+      "similarity": 0.7371,
+      "snippet": "Exports climbed 56% from the prior four-week average to 2.04 million tons in the week through Dec. 17, according to the latest report from the US Department of Agriculture. Ethanol output, much of ..."
+    },
+    {
+      "id": "43f005b7181f",
+      "title": "Strongest El Ni\u00f1o on Record Could Spell Disaster For Brazil\u2019s Soybean Crop",
+      "source": "AgWeb",
+      "url": "https://www.agweb.com/news/weather-extremes-threaten-brazils-soybean-crop-u-s-markets-take-notice",
+      "published_at": "2026-12-23",
+      "bucket": "us_brazil_weather",
+      "similarity": 0.7311,
+      "snippet": "Heat and dryness in northern Brazil, along with excessive rain and flooding in the south, are cutting into soybean yield potential. One crop consultant is lowering his production estimate to 178 ..."
+    },
+    {
+      "id": "13d154028824",
+      "title": "Brazil weather and input costs could reshape 2027 acreage",
+      "source": "Brownfield Ag News",
+      "url": "https://brownfieldagnews.com/news/brazil-weather-and-input-costs-could-reshape-2027-acreage/",
+      "published_at": "2026-12-23",
+      "bucket": "us_brazil_weather",
+      "similarity": 0.723,
+      "snippet": "A market analyst anticipates corn losing acres to soybeans and wheat in 2027. Michael Cordonnier with Soybean and Corn Advisor says input costs are a deterrent for corn, and Brazilian soybean ..."
+    },
+    {
+      "id": "d716bc6033b5",
+      "title": "Congressman defends ethanol mandate as GAO finds regional differences in prices",
+      "source": "Yahoo",
+      "url": "https://www.yahoo.com/news/politics/articles/congressman-defends-ethanol-mandate-gao-160000603.html",
+      "published_at": "2026-12-23",
+      "bucket": "ag_biofuel_policy",
+      "similarity": 0.7098,
+      "snippet": "An Illinois congressman is defending the federal Renewable Fuel Standard as a benefit to farmers and consumers as debate continues over whether the federal ethanol mandate ..."
+    }
+  ]
+}

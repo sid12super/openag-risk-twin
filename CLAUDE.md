@@ -19,7 +19,7 @@ Detail: `docs/SCOPE.md` (the contract), `docs/PLAN.md` (schedule + locked decisi
 - **Storage**: DuckDB, file-based. Raw downloads cached in `data/raw/` (precious); the DuckDB file is regenerable from raw via build script.
 - **Data**: free public sources only — yfinance (CME proxy), USDA WASDE, CFTC COT, NOAA Drought Monitor, FRED.
 - **Deploy**: FastAPI on Render, Next.js on Vercel. Precompute-at-refresh: the Action writes `backend/data/*.json`; the API validates and serves.
-- **AI layer**: single Kimi K2.6 prompt for scenario narration. NOT for accuracy lift. Missing key or API error falls back to a deterministic stub.
+- **AI layer**: single Kimi K2.6 prompt for scenario narration. NOT for accuracy lift. Missing key or API error falls back to a deterministic stub. Post-v1 catalyst cards are context beside the cone. They are not forecast features, and the local embedding model stays in the `catalysts` dependency group (GitHub Actions only).
 
 ## Scope rules — enforce these
 
@@ -45,6 +45,7 @@ openag-risk-twin/
 ├── docs/         # SCOPE, PLAN, RESEARCH_NOTES, v2-ideas
 ├── pipeline/
 │   ├── sources/  # prices_yf, curve_yf, wasde, cftc, drought, macro_fred
+│   ├── catalysts/  # keyless feeds + local ONNX filter → catalysts.json
 │   ├── healthcheck.py
 │   ├── build_duckdb.py
 │   ├── build_panel.py
@@ -58,4 +59,4 @@ openag-risk-twin/
 
 ## Current phase
 
-**v1.0.0 shipped.** Live dashboard and API are up; remaining SCOPE item is the Sid-authored blog draft. See `docs/PLAN.md` for the shipped record. v1.x work is polish only — no v2 scope.
+**v1.0.0 shipped.** Live dashboard and API are up; remaining SCOPE item is the Sid-authored blog draft. See `docs/PLAN.md` for the shipped record. v1.x work is polish only — no v2 scope. A post-v1 catalyst pipeline (weather, policy, news) feeds the scenario page only. Do not wire it into `build_panel.py`, the serialized models, or `forecast.json`.

@@ -558,12 +558,207 @@
         "title": "Regime",
         "type": "object"
       },
+      "ScenarioCard": {
+        "description": "A short read of one driver. Does not redraw the calibrated cone.",
+        "properties": {
+          "bucket": {
+            "enum": [
+              "us_brazil_weather",
+              "tariffs_trade",
+              "ag_biofuel_policy",
+              "exports_wasde",
+              "macro_geopolitics"
+            ],
+            "title": "Bucket",
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/ScenarioCardSource"
+            },
+            "minItems": 1,
+            "title": "Sources",
+            "type": "array"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "tilt": {
+            "enum": [
+              "bullish",
+              "bearish",
+              "neutral"
+            ],
+            "title": "Tilt",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "bucket",
+          "tilt",
+          "summary",
+          "sources"
+        ],
+        "title": "ScenarioCard",
+        "type": "object"
+      },
+      "ScenarioCardSource": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "source",
+          "url"
+        ],
+        "title": "ScenarioCardSource",
+        "type": "object"
+      },
+      "ScenarioCatalyst": {
+        "description": "One filtered weather, policy, or news item. Context only.",
+        "properties": {
+          "bucket": {
+            "enum": [
+              "us_brazil_weather",
+              "tariffs_trade",
+              "ag_biofuel_policy",
+              "exports_wasde",
+              "macro_geopolitics"
+            ],
+            "title": "Bucket",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "similarity": {
+            "maximum": 1.0,
+            "minimum": -1.0,
+            "title": "Similarity",
+            "type": "number"
+          },
+          "snippet": {
+            "default": "",
+            "title": "Snippet",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "source",
+          "url",
+          "bucket",
+          "similarity"
+        ],
+        "title": "ScenarioCatalyst",
+        "type": "object"
+      },
       "ScenarioResponse": {
         "properties": {
           "as_of": {
             "format": "date",
             "title": "As Of",
             "type": "string"
+          },
+          "cards": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ScenarioCard"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Structured catalyst cards. A missing key or invalid model payload falls back to deterministic cards when catalysts exist.",
+            "title": "Cards"
+          },
+          "catalysts": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ScenarioCatalyst"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Top filtered catalysts. Context for the note; they are not forecast inputs and do not move the 30-day interval.",
+            "title": "Catalysts"
+          },
+          "catalysts_as_of": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Catalysts As Of"
+          },
+          "catalysts_generated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Catalysts Generated At"
           },
           "narrative": {
             "title": "Narrative",

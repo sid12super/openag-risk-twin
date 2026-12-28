@@ -71,6 +71,13 @@ def test_scenario(monkeypatch):
     forecast = client.get("/forecast").json()
     assert data["as_of"] == forecast["as_of"]
     assert data["regime"] == forecast["regime"]["label"]
+    if data.get("cards") is not None:
+        assert isinstance(data["cards"], list)
+        for card in data["cards"]:
+            assert card["tilt"] in {"bullish", "bearish", "neutral"}
+            assert card["sources"]
+    if data.get("catalysts") is not None:
+        assert isinstance(data["catalysts"], list)
 
 
 def test_model_card():

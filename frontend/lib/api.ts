@@ -42,6 +42,16 @@ function assertForecast(payload: unknown): types.ForecastResponse {
   return payload as unknown as types.ForecastResponse;
 }
 
+function assertCardSource(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    typeof value.id === 'string' &&
+    typeof value.title === 'string' &&
+    typeof value.source === 'string' &&
+    typeof value.url === 'string'
+  );
+}
+
 function assertScenario(payload: unknown): types.ScenarioResponse {
   if (
     !isRecord(payload) ||
@@ -51,6 +61,42 @@ function assertScenario(payload: unknown): types.ScenarioResponse {
     typeof payload.source !== 'string'
   ) {
     throw new ApiError('Scenario response failed contract checks');
+  }
+  if (payload.catalysts != null) {
+    if (!Array.isArray(payload.catalysts)) {
+      throw new ApiError('Scenario catalysts failed contract checks');
+    }
+    for (const item of payload.catalysts) {
+      if (
+        !isRecord(item) ||
+        typeof item.id !== 'string' ||
+        typeof item.title !== 'string' ||
+        typeof item.source !== 'string' ||
+        typeof item.url !== 'string' ||
+        typeof item.bucket !== 'string' ||
+        typeof item.similarity !== 'number'
+      ) {
+        throw new ApiError('Scenario catalysts failed contract checks');
+      }
+    }
+  }
+  if (payload.cards != null) {
+    if (!Array.isArray(payload.cards)) {
+      throw new ApiError('Scenario cards failed contract checks');
+    }
+    for (const card of payload.cards) {
+      if (
+        !isRecord(card) ||
+        typeof card.title !== 'string' ||
+        typeof card.bucket !== 'string' ||
+        typeof card.tilt !== 'string' ||
+        typeof card.summary !== 'string' ||
+        !Array.isArray(card.sources) ||
+        !card.sources.every(assertCardSource)
+      ) {
+        throw new ApiError('Scenario cards failed contract checks');
+      }
+    }
   }
   return payload as unknown as types.ScenarioResponse;
 }
