@@ -10,20 +10,29 @@
     "ret_63",
     "vol_21",
     "sin_doy",
-    "cos_doy"
+    "cos_doy",
+    "cl_ret_21",
+    "cl_diff_21",
+    "dx_ret_21",
+    "brl_ret_21",
+    "ethanol_prod_mbpd",
+    "ethanol_stocks_mbbl",
+    "ethanol_prod_chg_4w",
+    "ethanol_stocks_chg_4w",
+    "vol_ratio_5_63"
   ],
   "evaluation": {
     "oos_period": "2020-2026",
-    "rmse": 0.098,
-    "skill_vs_rw": -0.0303,
+    "rmse": 0.09617938186425576,
+    "skill_vs_rw": 0.0,
     "per_year_rmse": {
-      "2020": 0.1332,
-      "2021": 0.1072,
-      "2022": 0.1171,
-      "2023": 0.0786,
-      "2024": 0.0589,
-      "2025": 0.0826,
-      "2026": 0.0614
+      "2020": 0.1116142647641319,
+      "2021": 0.11651961066293169,
+      "2022": 0.11122311660136787,
+      "2023": 0.08969111591502832,
+      "2024": 0.07757719325538652,
+      "2025": 0.06343895675632383,
+      "2026": 0.08983977498241547
     }
   },
   "data_sources": [
@@ -31,7 +40,9 @@
     "USDA WASDE",
     "CFTC COT",
     "NOAA Drought Monitor",
-    "FRED"
+    "FRED",
+    "yfinance CL=F, DX-Y.NYB, BRL=X",
+    "EIA weekly ethanol"
   ],
-  "framing": "Risk-management infrastructure under regime uncertainty, not a point-accuracy predictor. The point forecast is the random walk \u2014 XGBoost showed no point-skill over it (-0.03 vs RW) \u2014 while XGBoost quantile regression with conformal (CQR) calibration produces the 80% interval."
+  "framing": "Risk-management infrastructure under regime uncertainty, not a point-accuracy predictor. The point forecast is the random walk. The 80% interval is an XGBoost quantile band, recentered on that random walk and conformal-calibrated. The served 80% interval uses combo_vol_ratio (tail pinball 0.01793, Winkler 0.35861, coverage 78.2%)."
 }

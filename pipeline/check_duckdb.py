@@ -12,6 +12,8 @@ DATE_COL = {
     "cftc": "report_date",
     "drought": "mapDate",
     "macro": "date",
+    "cross_market": "Date",
+    "eia_ethanol": "week_ending",
 }
 
 
