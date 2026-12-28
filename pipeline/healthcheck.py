@@ -1,6 +1,14 @@
 """Reachability + schema checks for each data source. Run before building the pipeline."""
 
-from pipeline.sources import prices_yf, wasde, macro_fred, drought, cftc
+from pipeline.sources import (
+    cftc,
+    cross_market,
+    drought,
+    eia_ethanol,
+    macro_fred,
+    prices_yf,
+    wasde,
+)
 
 SOURCES = {
     "yfinance ZC=F": prices_yf,
@@ -8,6 +16,8 @@ SOURCES = {
     "FRED macro": macro_fred,
     "cftc COT": cftc,
     "US Drought Monitor": drought,
+    "cross-market yfinance": cross_market,
+    "EIA ethanol": eia_ethanol,
 }
 
 

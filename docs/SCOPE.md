@@ -19,6 +19,16 @@ A public, fully-open commodity risk modeling system that demonstrates the same a
 - **Storage**: DuckDB file checked into repo's data branch (under size limits)
 - **Environment**: Python 3.13, managed with uv (`pyproject.toml` + `uv.lock`). Planning docs in `docs/`; `CLAUDE.md` and `AGENTS.md` at root for agentic coding context.
 
+## Post-v1 data and interval test (owner-approved)
+
+The live forecast remains corn front-month only, 30 days, with a random-walk point. The served 80% interval is the promoted 17-feature model (8 vanilla features, cross-market returns, lagged EIA ethanol, and `vol_ratio_5_63`). After v1 the warehouse also carries:
+
+- CFTC **disaggregated** corn futures-only COT (`002602`, 2006–present), joined on Friday publication rather than the Tuesday as-of date
+- EIA weekly fuel-ethanol production and stocks (2010–present), joined on Wednesday publication
+- Cross-market closes: crude (`CL=F`), the US dollar index (`DX-Y.NYB`), and the Brazilian real (`BRL=X`)
+
+A second pass gated on the served tails rather than an average that included the unserved median. Cross-market plus EIA cleared that gate, and adding `vol_ratio_5_63` improved it further without widening the band. That 17-feature interval is what the live model serves. Soybeans (`ZS=F`) and historical deferred-contract curve slope stay out of the model. The live curve remains dashboard context only. Details: `docs/interval_lift_results.md`.
+
 ## Explicitly deferred to v2+
 
 - Additional commodities (wheat, soybean, cattle, crude)

@@ -29,7 +29,8 @@ from backend.stubs import get_forecast, get_model_card, get_scenario
 SNAPSHOT = Path(__file__).parent / "contract_openapi_snapshot.json"
 
 EXPECTED_YEAR_KEYS = {"2020", "2021", "2022", "2023", "2024", "2025", "2026"}
-EXPECTED_FEATURE_COUNT = 8  # ret_1/5/10/21/63, vol_21, sin_doy, cos_doy
+# ret_1/5/10/21/63, vol_21, sin/cos doy, 4 cross-market, 4 ethanol, vol_ratio_5_63
+EXPECTED_FEATURE_COUNT = 17
 
 # A 30-day corn move outside +/-40% is a unit/transform bug, not a market move.
 PRICE_BAND = 0.40

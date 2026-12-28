@@ -1,18 +1,21 @@
 #!/usr/bin/env python3
 """Build the modeling `panel` table in openag.duckdb.
 
-Reads the five raw source tables, does the as-of joins onto the trading
+Reads the warehouse source tables, does the as-of joins onto the trading
 calendar, engineers the price/vol features, assigns the fixed validated
 regime labels, and writes the `panel` table that generate_forecast.py
 and the notebooks read.
 
 Run from the repo root:  uv run python -m pipeline.build_panel
 
-This is the single source of truth for panel construction. It mirrors
-notebooks/01_regime_analysis exactly — keep them in sync if the regime
-breaks or feature set ever change. No `ruptures` dependency: the breaks
+This is the single source of truth for panel construction. Regime breaks
 are the pinned, validated changepoint dates, not re-detected each run, so
 historical regime labels stay stable and new dates fall into low_23_26.
+
+Publication lags:
+- CFTC disaggregated COT is as-of Tuesday and joined on Friday.
+- EIA ethanol is week-ending Friday and joined on Wednesday.
+- Cross-market closes (CL=F, DX-Y.NYB, BRL=X) are backward as-of aligned.
 """
 
 from pathlib import Path
@@ -53,11 +56,19 @@ def to_ns(s):
     return pd.to_datetime(s).astype("datetime64[ns]")
 
 
+def _flatten_columns(df: pd.DataFrame) -> pd.DataFrame:
+    out = df.copy()
+    out.columns = [c[0] if isinstance(c, tuple) else c for c in out.columns]
+    return out
+
+
 def load_prices(con) -> pd.DataFrame:
-    prices = con.sql('SELECT "Date", "Close" FROM prices ORDER BY "Date"').df()
+    prices = _flatten_columns(con.sql('SELECT * FROM prices ORDER BY "Date"').df())
     prices["Date"] = pd.to_datetime(prices["Date"])
     prices = prices.set_index("Date")
-    prices["Close"] = pd.to_numeric(prices["Close"], errors="coerce")
+    for col in ["Open", "High", "Low", "Close", "Volume"]:
+        if col in prices.columns:
+            prices[col] = pd.to_numeric(prices[col], errors="coerce")
     prices = prices.dropna(subset=["Close"])
     prices["log_ret"] = np.log(prices["Close"]).diff()
     prices["rolling_vol"] = prices["log_ret"].rolling(21).std() * np.sqrt(252)
@@ -111,24 +122,91 @@ def prep_wasde(wasde_raw: pd.DataFrame) -> pd.DataFrame:
     return es
 
 
-def prep_cftc(cftc_raw: pd.DataFrame) -> pd.DataFrame:
-    empty = pd.DataFrame(
+def _empty_cftc_panel() -> pd.DataFrame:
+    return pd.DataFrame(
         {
-            "report_date": pd.Series(dtype="datetime64[ns]"),
+            "available_date": pd.Series(dtype="datetime64[ns]"),
             "spec_net": pd.Series(dtype="float"),
             "spec_net_pct_oi": pd.Series(dtype="float"),
+            "mm_net_pct_oi": pd.Series(dtype="float"),
+            "prod_net_pct_oi": pd.Series(dtype="float"),
+            "mm_net_pct_oi_chg_4w": pd.Series(dtype="float"),
+            "prod_net_pct_oi_chg_4w": pd.Series(dtype="float"),
         }
     )
+
+
+def prep_cftc(cftc_raw: pd.DataFrame) -> pd.DataFrame:
+    """Disaggregated COT features, joined on the Friday publication date.
+
+    Accepts the upgraded managed-money schema and, as a fallback, the v1
+    legacy noncommercial columns. Four-week changes are computed on the
+    weekly report series before the as-of join.
+    """
+    empty = _empty_cftc_panel()
     if cftc_raw is None or cftc_raw.empty:
         return empty
-    needed = {"report_date", "noncomm_long", "noncomm_short", "open_interest"}
-    if needed - set(cftc_raw.columns):
-        return empty
     cftc = cftc_raw.copy()
+    if "report_date" not in cftc.columns:
+        return empty
+
+    has_disagg = {"mm_long", "mm_short", "prod_long", "prod_short", "open_interest"} <= set(
+        cftc.columns
+    )
+    has_legacy = {"noncomm_long", "noncomm_short", "open_interest"} <= set(cftc.columns)
+    if not has_disagg and not has_legacy:
+        return empty
+
     cftc["report_date"] = to_ns(cftc["report_date"])
-    cftc["spec_net"] = cftc["noncomm_long"] - cftc["noncomm_short"]
-    cftc["spec_net_pct_oi"] = cftc["spec_net"] / cftc["open_interest"]
-    return cftc.sort_values("report_date")[["report_date", "spec_net", "spec_net_pct_oi"]]
+    if "available_date" in cftc.columns:
+        cftc["available_date"] = to_ns(cftc["available_date"])
+    else:
+        weekday = cftc["report_date"].dt.weekday
+        cftc["available_date"] = cftc["report_date"] + pd.to_timedelta(
+            (4 - weekday) % 7, unit="D"
+        )
+
+    oi = pd.to_numeric(cftc["open_interest"], errors="coerce")
+    if has_disagg:
+        mm_net = pd.to_numeric(cftc["mm_long"], errors="coerce") - pd.to_numeric(
+            cftc["mm_short"], errors="coerce"
+        )
+        prod_net = pd.to_numeric(cftc["prod_long"], errors="coerce") - pd.to_numeric(
+            cftc["prod_short"], errors="coerce"
+        )
+    else:
+        mm_net = pd.to_numeric(cftc["noncomm_long"], errors="coerce") - pd.to_numeric(
+            cftc["noncomm_short"], errors="coerce"
+        )
+        if {"comm_long", "comm_short"} <= set(cftc.columns):
+            prod_net = pd.to_numeric(cftc["comm_long"], errors="coerce") - pd.to_numeric(
+                cftc["comm_short"], errors="coerce"
+            )
+        else:
+            prod_net = pd.Series(np.nan, index=cftc.index)
+
+    cftc["mm_net_pct_oi"] = mm_net / oi
+    cftc["prod_net_pct_oi"] = prod_net / oi
+    cftc["spec_net"] = mm_net
+    cftc["spec_net_pct_oi"] = cftc["mm_net_pct_oi"]
+    cftc = cftc.sort_values("report_date")
+    cftc["mm_net_pct_oi_chg_4w"] = cftc["mm_net_pct_oi"].diff(4)
+    cftc["prod_net_pct_oi_chg_4w"] = cftc["prod_net_pct_oi"].diff(4)
+    keep = [
+        "available_date",
+        "spec_net",
+        "spec_net_pct_oi",
+        "mm_net_pct_oi",
+        "prod_net_pct_oi",
+        "mm_net_pct_oi_chg_4w",
+        "prod_net_pct_oi_chg_4w",
+    ]
+    return (
+        cftc[keep]
+        .dropna(subset=["available_date"])
+        .sort_values("available_date")
+        .drop_duplicates("available_date", keep="last")
+    )
 
 
 def prep_drought(drought_raw: pd.DataFrame) -> pd.DataFrame:
@@ -155,17 +233,122 @@ def prep_macro(macro_raw: pd.DataFrame) -> pd.DataFrame:
     return mac.sort_values("date")
 
 
-def build_panel(prices, cftc, dr, mac, es) -> pd.DataFrame:
-    panel = prices.reset_index()[["Date", "Close", "log_ret", "rolling_vol"]].copy()
+def prep_eia(eia_raw: pd.DataFrame) -> pd.DataFrame:
+    empty = pd.DataFrame(
+        {
+            "available_date": pd.Series(dtype="datetime64[ns]"),
+            "ethanol_prod_mbpd": pd.Series(dtype="float"),
+            "ethanol_stocks_mbbl": pd.Series(dtype="float"),
+            "ethanol_prod_chg_4w": pd.Series(dtype="float"),
+            "ethanol_stocks_chg_4w": pd.Series(dtype="float"),
+        }
+    )
+    if eia_raw is None or eia_raw.empty:
+        return empty
+    eia = eia_raw.copy()
+    if "week_ending" not in eia.columns:
+        return empty
+    eia["week_ending"] = to_ns(eia["week_ending"])
+    if "available_date" in eia.columns:
+        eia["available_date"] = to_ns(eia["available_date"])
+    else:
+        eia["available_date"] = eia["week_ending"] + pd.Timedelta(days=5)
+    eia["ethanol_prod_mbpd"] = pd.to_numeric(eia.get("ethanol_prod_mbpd"), errors="coerce")
+    eia["ethanol_stocks_mbbl"] = pd.to_numeric(
+        eia.get("ethanol_stocks_mbbl"), errors="coerce"
+    )
+    eia = eia.sort_values("week_ending")
+    eia["ethanol_prod_chg_4w"] = eia["ethanol_prod_mbpd"].diff(4)
+    eia["ethanol_stocks_chg_4w"] = eia["ethanol_stocks_mbbl"].diff(4)
+    return eia[
+        [
+            "available_date",
+            "ethanol_prod_mbpd",
+            "ethanol_stocks_mbbl",
+            "ethanol_prod_chg_4w",
+            "ethanol_stocks_chg_4w",
+        ]
+    ].dropna(subset=["available_date"])
+
+
+def prep_cross_market(cross_raw: pd.DataFrame) -> pd.DataFrame:
+    empty = pd.DataFrame({"Date": pd.Series(dtype="datetime64[ns]")})
+    if cross_raw is None or cross_raw.empty or "Date" not in cross_raw.columns:
+        return empty
+    cross = _flatten_columns(cross_raw)
+    cross["Date"] = to_ns(cross["Date"])
+    for col in ["cl_close", "dx_close", "brl_close"]:
+        if col in cross.columns:
+            cross[col] = pd.to_numeric(cross[col], errors="coerce")
+    return cross.sort_values("Date")
+
+
+def _asof_column(
+    panel: pd.DataFrame, source: pd.DataFrame, date_col: str, value_col: str
+) -> pd.DataFrame:
+    if source is None or source.empty or value_col not in source.columns:
+        panel[value_col] = np.nan
+        return panel
+    right = source[[date_col, value_col]].dropna().sort_values(date_col).copy()
+    join_key = f"{value_col}_asof_date"
+    right[join_key] = to_ns(right[date_col])
+    right = right[[join_key, value_col]]
+    if right.empty:
+        panel[value_col] = np.nan
+        return panel
+    merged = pd.merge_asof(
+        panel, right, left_on="Date", right_on=join_key, direction="backward"
+    )
+    return merged.drop(columns=[join_key], errors="ignore")
+
+
+def build_panel(prices, cftc, dr, mac, es, cross=None, eia=None) -> pd.DataFrame:
+    price_cols = [
+        c
+        for c in ["Date", "Open", "High", "Low", "Close", "Volume", "log_ret", "rolling_vol"]
+        if c == "Date" or c in prices.reset_index().columns
+    ]
+    panel = prices.reset_index()[price_cols].copy()
     panel["Date"] = to_ns(panel["Date"])
     panel = panel.sort_values("Date")
-    panel = pd.merge_asof(panel, cftc, left_on="Date", right_on="report_date", direction="backward")
+    cftc_key = (
+        "available_date"
+        if cftc is not None and "available_date" in cftc.columns
+        else "report_date"
+    )
+    if cftc is not None and not cftc.empty and cftc_key in cftc.columns:
+        panel = pd.merge_asof(
+            panel, cftc, left_on="Date", right_on=cftc_key, direction="backward"
+        )
+    elif cftc is not None and cftc_key in getattr(cftc, "columns", []):
+        panel = pd.merge_asof(
+            panel, cftc, left_on="Date", right_on=cftc_key, direction="backward"
+        )
     panel = pd.merge_asof(panel, dr, left_on="Date", right_on="mapDate", direction="backward")
     panel = pd.merge_asof(panel, mac, left_on="Date", right_on="date", direction="backward")
     panel = pd.merge_asof(panel, es, left_on="Date", right_on="ReportDate", direction="backward")
-    panel = panel.set_index("Date").drop(
-        columns=["report_date", "mapDate", "date", "ReportDate"], errors="ignore"
-    )
+
+    eia = prep_eia(eia) if eia is None or "available_date" not in getattr(eia, "columns", []) else eia
+    if eia is not None and not eia.empty:
+        panel = pd.merge_asof(
+            panel, eia, left_on="Date", right_on="available_date", direction="backward",
+            suffixes=("", "_eia"),
+        )
+
+    cross = prep_cross_market(cross) if cross is None or "Date" not in getattr(cross, "columns", []) else cross
+    if cross is not None and not cross.empty:
+        for col in ["cl_close", "dx_close", "brl_close"]:
+            panel = _asof_column(panel, cross, "Date", col)
+
+    drop_cols = [
+        "available_date",
+        "available_date_eia",
+        "report_date",
+        "mapDate",
+        "date",
+        "ReportDate",
+    ]
+    panel = panel.set_index("Date").drop(columns=drop_cols, errors="ignore")
     # fixed validated breaks -> regime label per row (no PELT re-run)
     codes = np.searchsorted(REGIME_BREAKS.values, panel.index.values, side="right")
     panel["regime"] = pd.Categorical.from_codes(codes, categories=REGIME_LABELS, ordered=True)
@@ -191,13 +374,17 @@ def main():
     cftc_raw = _table("cftc")
     drought_raw = _table("drought")
     macro_raw = _table("macro")
+    cross_raw = _table("cross_market")
+    eia_raw = _table("eia_ethanol")
 
     es = prep_wasde(wasde_raw)
     cftc = prep_cftc(cftc_raw)
     dr = prep_drought(drought_raw)
     mac = prep_macro(macro_raw)
+    eia = prep_eia(eia_raw)
+    cross = prep_cross_market(cross_raw)
 
-    panel = build_panel(prices, cftc, dr, mac, es)
+    panel = build_panel(prices, cftc, dr, mac, es, cross=cross, eia=eia)
 
     out = panel.reset_index()
     out["regime"] = out["regime"].astype(str)  # categorical -> varchar for DuckDB

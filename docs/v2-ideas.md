@@ -21,7 +21,7 @@ Features and architectural changes scoped for v2 and beyond. v1 is locked to the
 
 - **NASS QuickStats**: Planting and harvesting progress
 - **Satellite imagery**: NDVI, insolation, precipitation proxies
-- **Ethanol crack spreads**: Energy market coupling
+- **Ethanol crack spreads**: Energy market coupling. Weekly EIA production and stocks were tested as interval features in the post-v1 lift test and were not promoted (`docs/interval_lift_results.md`).
 - **Basis curves**: Historical cash-to-futures relationships
 - **Term-structure as a model feature**: the dashboard now shows the live 1-year
   corn curve and old/new-crop spread as risk context. Feeding curve slope into
