@@ -27,6 +27,9 @@ Features and architectural changes scoped for v2 and beyond. v1 is locked to the
   corn curve and old/new-crop spread as risk context. Feeding curve slope into
   the point forecast or the CQR interval remains deferred until it can be
   walk-forward validated.
+- **Catalysts stay out of the model.** The scenario page can show filtered
+  weather, policy, and news cards. Those items, and any LLM tilt, must not
+  become forecast features or redraw the CQR interval.
 
 ## Infrastructure
 

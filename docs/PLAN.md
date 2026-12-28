@@ -180,6 +180,7 @@ Walk-forward (expanding window, step 21, 30-day embargo, OOS 2020–2026, 1,727 
 
 - **Blog post draft** (Sid-authored, in progress) — the journey: regime detection, the no-lift finding, RW point + calibrated interval, the LLM decision-readiness layer. The last SCOPE success criterion.
 - **v1.x polish**: golden-fixture contract tests; broader mobile pass; README sections finalized. A polish pass also corrected the dashboard vol-percentile bar (the API already emits 0–100), timezone-safe cone dates, 503s on invalid artifacts, fail-closed forecast generation when models are missing, current-date source defaults, frontend lint/CI, and stale agent/README commands.
+- **Catalyst layer (context only):** a separate weekday Action writes `backend/data/catalysts.json` from keyless weather, drought, Federal Register, and news feeds, filtered locally with `fastembed` (`BAAI/bge-small-en-v1.5`, similarity floor 0.55). `kimi-k2.6` may narrate those items into source-linked cards. The model is not a forecast input, the CQR cone is unchanged, and Render does not install the embedding stack. Missing key or invalid JSON falls back to the stub.
 - **v2 candidates** (see `v2-ideas.md`): NannyML/Evidently live monitoring, stacked ensemble + champion-challenger, soybean expansion, multi-horizon, conditional conformal once there's enough high-vol history, retraining on refresh.
 
 ## How to resume across chats

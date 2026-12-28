@@ -3,6 +3,7 @@ services:
     name: openag-api
     runtime: python
     plan: free
+    # --no-dev keeps fastembed/onnx (the catalysts group) off this 512 MB tier.
     buildCommand: pip install uv && uv sync --no-dev
     startCommand: uv run uvicorn backend.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /status

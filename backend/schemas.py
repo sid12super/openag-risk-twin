@@ -29,6 +29,14 @@ RegimeLabel = Literal[
 ]
 
 ScenarioSource = Literal["stub", "kimi-k2.6"]
+CatalystBucket = Literal[
+    "us_brazil_weather",
+    "tariffs_trade",
+    "ag_biofuel_policy",
+    "exports_wasde",
+    "macro_geopolitics",
+]
+CatalystTilt = Literal["bullish", "bearish", "neutral"]
 CurveCrop = Literal["old_crop", "new_crop"]
 CurveStructure = Literal["contango", "backwardation", "flat"]
 LayerStatus = Literal["ok", "partial", "unavailable"]
@@ -195,11 +203,57 @@ class ForecastResponse(BaseModel):
         return self
 
 
+class ScenarioCatalyst(BaseModel):
+    """One filtered weather, policy, or news item. Context only."""
+
+    id: str
+    title: str
+    source: str
+    url: str
+    published_at: str | None = None
+    bucket: CatalystBucket
+    similarity: float = Field(ge=-1, le=1)
+    snippet: str = ""
+
+
+class ScenarioCardSource(BaseModel):
+    id: str
+    title: str
+    source: str
+    url: str
+
+
+class ScenarioCard(BaseModel):
+    """A short read of one driver. Does not redraw the calibrated cone."""
+
+    title: str
+    bucket: CatalystBucket
+    tilt: CatalystTilt
+    summary: str
+    sources: list[ScenarioCardSource] = Field(min_length=1)
+
+
 class ScenarioResponse(BaseModel):
     as_of: Date
     regime: RegimeLabel
     narrative: str
     source: ScenarioSource
+    catalysts: list[ScenarioCatalyst] | None = Field(
+        default=None,
+        description=(
+            "Top filtered catalysts. Context for the note; they are not "
+            "forecast inputs and do not move the 30-day interval."
+        ),
+    )
+    cards: list[ScenarioCard] | None = Field(
+        default=None,
+        description=(
+            "Structured catalyst cards. A missing key or invalid model "
+            "payload falls back to deterministic cards when catalysts exist."
+        ),
+    )
+    catalysts_as_of: Date | None = None
+    catalysts_generated_at: str | None = None
 
 
 class ModelCardResponse(BaseModel):

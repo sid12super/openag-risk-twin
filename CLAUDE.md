@@ -19,7 +19,7 @@ Detail: `docs/SCOPE.md` (the contract), `docs/PLAN.md` (schedule + locked decisi
 - **Storage**: DuckDB, file-based. Raw downloads cached in `data/raw/` (precious); the DuckDB file is regenerable from raw via build script.
 - **Data**: free public sources only — yfinance (CME proxy), USDA WASDE, CFTC disaggregated COT, NOAA Drought Monitor, FRED, EIA weekly ethanol, and cross-market closes (`CL=F`, `DX-Y.NYB`, `BRL=X`). Soybeans and historical curve slope are not model features.
 - **Deploy**: FastAPI on Render, Next.js on Vercel. Precompute-at-refresh: the Action writes `backend/data/*.json`; the API validates and serves.
-- **AI layer**: single Kimi K2.6 prompt for scenario narration. NOT for accuracy lift. Missing key or API error falls back to a deterministic stub.
+- **AI layer**: single Kimi K2.6 prompt for scenario narration. NOT for accuracy lift. Missing key or API error falls back to a deterministic stub. Post-v1 catalyst cards are context beside the cone. They are not forecast features, and the local embedding model stays in the `catalysts` dependency group (GitHub Actions only).
 
 ## Scope rules — enforce these
 
@@ -48,6 +48,7 @@ openag-risk-twin/
 │   │             # cross_market, eia_ethanol
 │   ├── features.py  # vanilla + candidate interval feature blocks
 │   ├── walk_forward.py  interval_lift.py
+│   ├── catalysts/  # keyless feeds + local ONNX filter → catalysts.json
 │   ├── healthcheck.py
 │   ├── build_duckdb.py
 │   ├── build_panel.py
@@ -64,3 +65,5 @@ openag-risk-twin/
 **v1.0.0 shipped.** Live dashboard and API are up; remaining SCOPE item is the Sid-authored blog draft. See `docs/PLAN.md` for the shipped record.
 
 Post-v1 interval work is in `docs/interval_lift_results.md`. The served gate uses tail pinball, Winkler, coverage, and worst-regime coverage. The promoted interval is the cross-market + EIA set plus `vol_ratio_5_63` (17 features). The point forecast is still the random walk.
+
+A post-v1 catalyst pipeline (weather, policy, news) feeds the scenario page only. Do not wire it into `build_panel.py`, the serialized models, or `forecast.json`.

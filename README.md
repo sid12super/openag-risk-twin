@@ -11,7 +11,7 @@ This is not a price predictor. Across a 2020–2026 walk-forward evaluation, no 
 
 - **Forecast** — the 30-day outlook as an uncertainty cone: a random-walk center with a conformal-calibrated 80% band, plus the live 1-year corn futures curve and the latest USDA WASDE balance sheet as regime context.
 - **Model card** — what the model is, what it can and can't do, and the coverage it actually achieves.
-- **Scenario** — a producer-facing narration of the current band, regime, curve structure, and WASDE stocks-to-use / export pace.
+- **Scenario** — a producer-facing narration of the current band, regime, curve structure, and WASDE stocks-to-use / export pace, plus filtered weather, policy, and news catalysts that sit beside the band.
 
 ## Architecture
 
@@ -23,10 +23,14 @@ weekday cron (GitHub Action)
                                    │ writes + commits
                                    ▼
                 forecast.json + model_card.json ──► Render redeploy
+
+weekday morning (separate Action, same concurrency group)
+  keyless feeds → local ONNX filter → catalysts.json
                                    │
             thin FastAPI: load → validate (Pydantic contract) → serve
                                    │
-            Next.js on Vercel renders the cone, curve, and WASDE context
+            Next.js on Vercel renders the cone, curve, WASDE context,
+            and scenario cards. Catalysts do not enter the forecast.
 ```
 
 The API holds no model. It loads the committed JSON, validates it against a frozen Pydantic contract, and serves `/forecast`, `/model-card`, `/status`, and `/scenario`. Because the forecast is recomputed and committed every weekday, the served outlook advances with the data while the request path stays trivial — which is what lets the whole thing run on free tiers for $0.
@@ -243,9 +247,11 @@ uv run python -m pipeline.interval_lift
 
 ## The scenario layer
 
-The final view turns the numbers into a read. A small language model (Kimi K2.6, instant mode) takes the calibrated band and the current regime and narrates them in producer language — "limited upside against meaningful downside exposure" — grounded strictly in the figures it is handed, with no invented price levels or contract months. It improves *interpretability*, not accuracy, and the model card says so explicitly: an LLM that dressed a no-skill point forecast up as confident would defeat the system's entire premise.
+The final view turns the numbers into a read. A small language model (Kimi K2.6, instant mode) takes the calibrated band, the current regime, and a short list of filtered catalysts and narrates them in producer language — grounded strictly in the figures and sources it is handed, with no invented price levels or contract months. It improves *interpretability*, not accuracy, and the model card says so explicitly: an LLM that dressed a no-skill point forecast up as confident would defeat the system's entire premise.
 
-It is built to stay out of the way. Any missing key or error falls back to a deterministic stub, so the system never 500s and CI runs fully offline, and the call is cached by `as_of` — roughly one paid call per day.
+The catalysts are a separate weekday job. Open-Meteo, the US Drought Monitor, the Federal Register, Farm Progress, and Bing News are pulled with no API key. A local quantized embedding model (`BAAI/bge-small-en-v1.5` via ONNX, similarity floor 0.55) drops unrelated headlines and files the rest under weather, tariffs, biofuel policy, exports, or macro. That model runs in GitHub Actions only. Render's free tier never installs it. The note may cite the catalysts. It does not redraw the conformal band.
+
+It is built to stay out of the way. Any missing key, network error, or invalid JSON falls back to a deterministic stub, so the system never 500s and CI runs fully offline. A missing `catalysts.json` leaves the original prose note in place. The call is cached by forecast date and catalyst vintage — roughly one paid call per day.
 
 ## Reproducing the pipeline
 
@@ -260,6 +266,8 @@ uv run python -m pipeline.interval_lift      # walk-forward interval comparison 
 ```
 
 `generate_forecast` writes contract-shaped `backend/data/forecast.json` and `model_card.json`, validated against the Pydantic models before they're written. It requires the serialized models in `backend/models/` and will not publish an uncalibrated fallback interval. The analysis behind each section lives in `notebooks/01_regime_analysis` through `04_conformal`; the canonical panel construction (as-of joins, features, pinned regime breaks) is `pipeline/build_panel.py`.
+
+`python -m pipeline.catalysts.generate` writes `backend/data/catalysts.json`. It needs the optional `catalysts` dependency group (`uv sync --group catalysts`) for the local embedding model, and it does not read or write the forecast.
 
 WASDE monthly CSVs are cached in `data/raw/` (committed, because the refresh job reads them cache-first). A monthly Action tries the current report during the USDA publish window and commits any new CSV; if that download fails, the daily refresh keeps using the latest cache and warns when that cache is more than 40 days old. Copy `.env.example` to `.env` and set `FRED_API_KEY` before rebuilding the warehouse. `MOONSHOT_API_KEY` is optional: without it, `/scenario` returns the deterministic stub note.
 
@@ -280,7 +288,7 @@ Checks: `uv run ruff check .`, `uv run pytest`, and in `frontend/`: `npm run typ
 Stated plainly, so the scope is honest:
 
 - **Single commodity, single horizon** — corn front-month only, 30-day forecast only.
-- **Front-month price for the model** — the live 1-year curve and WASDE balance sheet are dashboard context only; they are not inputs to the random-walk center or the CQR interval.
+- **Front-month price for the model** — the live 1-year curve, WASDE balance sheet, and catalyst cards are dashboard context only; they are not inputs to the random-walk center or the CQR interval.
 - **WASDE coverage begins 2021.** Disaggregated COT now starts in 2006 and EIA ethanol in 2010; neither cleared the interval promotion gate.
 - **The model is a fixed serialized artifact** — the daily refresh updates *data*, not the model; retraining-on-refresh and champion-challenger are v2.
 - **No live monitoring in v1** — coverage is measured in the calibration notebook, but automated drift/performance instrumentation (NannyML, Evidently) is a documented v2 candidate.

@@ -9,6 +9,7 @@ dependencies = [
     "duckdb>=1.5.3",
     "fastapi>=0.104.0",
     "fredapi>=0.5.2",
+    "httpx>=0.28.1",
     "mapie>=1.0.0,<2.0.0",
     "matplotlib>=3.10.9",
     "pandas>=3.0.3",
@@ -24,11 +25,13 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "httpx>=0.28.1",
     "ipykernel>=7.3.0",
     "jupyterlab>=4.5.8",
     "pytest>=9.0.3",
     "ruff>=0.15.15",
+]
+catalysts = [
+    "fastembed>=0.8.1",
 ]
 
 [tool.pytest.ini_options]

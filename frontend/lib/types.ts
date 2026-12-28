@@ -130,9 +130,70 @@ export interface ModelCardResponse {
   framing: string;
 }
 
+export type CatalystBucket =
+  | "us_brazil_weather"
+  | "tariffs_trade"
+  | "ag_biofuel_policy"
+  | "exports_wasde"
+  | "macro_geopolitics";
+
+export type CatalystTilt = "bullish" | "bearish" | "neutral";
+
+export const BUCKET_LABELS: Record<CatalystBucket, string> = {
+  us_brazil_weather: "Weather",
+  tariffs_trade: "Tariffs & trade",
+  ag_biofuel_policy: "Policy & biofuels",
+  exports_wasde: "Exports & WASDE",
+  macro_geopolitics: "Macro",
+};
+
+export const BUCKET_ORDER: CatalystBucket[] = [
+  "us_brazil_weather",
+  "tariffs_trade",
+  "ag_biofuel_policy",
+  "exports_wasde",
+  "macro_geopolitics",
+];
+
+export const TILT_LABELS: Record<CatalystTilt, string> = {
+  bullish: "Bullish",
+  bearish: "Bearish",
+  neutral: "Neutral",
+};
+
+export interface ScenarioCatalyst {
+  id: string;
+  title: string;
+  source: string;
+  url: string;
+  published_at: string | null;
+  bucket: CatalystBucket;
+  similarity: number;
+  snippet: string;
+}
+
+export interface ScenarioCardSource {
+  id: string;
+  title: string;
+  source: string;
+  url: string;
+}
+
+export interface ScenarioCard {
+  title: string;
+  bucket: CatalystBucket;
+  tilt: CatalystTilt;
+  summary: string;
+  sources: ScenarioCardSource[];
+}
+
 export interface ScenarioResponse {
   as_of: string;
   regime: RegimeLabel;
   narrative: string;
   source: ScenarioSource;
+  catalysts?: ScenarioCatalyst[] | null;
+  cards?: ScenarioCard[] | null;
+  catalysts_as_of?: string | null;
+  catalysts_generated_at?: string | null;
 }
