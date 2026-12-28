@@ -16,6 +16,7 @@ import duckdb
 import joblib
 
 from backend.schemas import ForecastResponse, HistoryPoint, ModelCardResponse
+from pipeline.features import FEATURES_VANILLA, engineer_features
 from pipeline.sources import curve_yf, wasde
 
 
@@ -78,25 +79,9 @@ def attach_context_layers(forecast_dict: dict, root: Path, as_of) -> dict:
     return forecast_dict
 
 
-def engineer_features(panel: pd.DataFrame) -> pd.DataFrame:
-    """Add vanilla features to the panel (same as notebooks)."""
-    H = 30
-    df = panel.copy()
-
-    # Target (30-day forward log return)
-    df["y"] = np.log(df["Close"].shift(-H)) - np.log(df["Close"])
-
-    # Vanilla features
-    for lag in [1, 5, 10, 21, 63]:
-        df[f"ret_{lag}"] = np.log(df["Close"]) - np.log(df["Close"].shift(lag))
-
-    df["vol_21"] = df["rolling_vol"]
-
-    doy = df.index.dayofyear
-    df["sin_doy"] = np.sin(2 * np.pi * doy / 365.25)
-    df["cos_doy"] = np.cos(2 * np.pi * doy / 365.25)
-
-    return df
+# Live interval features stay the v1 vanilla set unless a walk-forward
+# challenger clears the interval promotion gate. Extra panel columns are
+# ignored here so a no-lift result cannot change the served model.
 
 
 def load_models(root: Path):
@@ -127,17 +112,6 @@ def enforce_quantile_monotonicity(q_low, q_mid, q_high):
 
 def generate_forecast_json(root: Path, quantile_models, cqr_calibration) -> dict:
     """Generate the forecast JSON payload."""
-    FEATURES_VANILLA = [
-        "ret_1",
-        "ret_5",
-        "ret_10",
-        "ret_21",
-        "ret_63",
-        "vol_21",
-        "sin_doy",
-        "cos_doy",
-    ]
-
     panel = load_panel(root)
     df = engineer_features(panel)
 

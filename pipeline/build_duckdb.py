@@ -1,10 +1,17 @@
-# pipeline/build_duckdb.py
 from datetime import date
 from pathlib import Path
 
 import duckdb
 
-from pipeline.sources import cftc, drought, macro_fred, prices_yf, wasde
+from pipeline.sources import (
+    cftc,
+    cross_market,
+    drought,
+    eia_ethanol,
+    macro_fred,
+    prices_yf,
+    wasde,
+)
 
 DB_PATH = Path("data/openag.duckdb")
 
@@ -23,7 +30,7 @@ def write_table(con, name, df, key):
         f"CREATE OR REPLACE TABLE {name} AS SELECT * FROM _df"
     )  # idempotent rebuild
     con.unregister("_df")
-    print(f"  {name:<8} {len(df):>7,} rows · {len(df.columns)} cols")
+    print(f"  {name:<12} {len(df):>7,} rows · {len(df.columns)} cols")
 
 
 def main():
@@ -44,7 +51,7 @@ def main():
             "AnnualQuarterFlag",
         ],
     )
-    write_table(con, "cftc", cftc.fetch_all(start_year=2021), key=["report_date"])
+    write_table(con, "cftc", cftc.fetch_all(start_year=2006), key=["report_date"])
     write_table(
         con,
         "drought",
@@ -52,6 +59,8 @@ def main():
         key=["mapDate"],
     )
     write_table(con, "macro", macro_fred.fetch(start="2016-01-01"), key=["date"])
+    write_table(con, "cross_market", cross_market.fetch(period="max"), key=["Date"])
+    write_table(con, "eia_ethanol", eia_ethanol.fetch(download=True), key=["week_ending"])
     con.close()
     print(f"done → {DB_PATH}")
 

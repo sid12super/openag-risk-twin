@@ -39,13 +39,15 @@ Five free public sources, unified into a single DuckDB warehouse:
 
 | Source | Series | Role |
 |---|---|---|
-| yfinance | `ZC=F` daily settlements | price (2016–) |
+| yfinance | `ZC=F` daily OHLCV | price (2016–) |
 | USDA WASDE | US/world balance sheets, ending stocks | fundamentals (2021–) |
-| CFTC Commitments of Traders | speculative net positioning | positioning (2021–) |
+| CFTC disaggregated COT | managed money and producer/merchant, corn futures-only | positioning (2006–) |
 | NOAA US Drought Monitor | drought stress | environment |
 | FRED | USD level, macro series | macro state |
+| yfinance cross-market | `CL=F`, `DX-Y.NYB`, `BRL=X` | energy, dollar, and Brazil FX context |
+| EIA weekly | fuel-ethanol production and stocks | demand context (2010–) |
 
-One asymmetry runs through the entire analysis and is called out wherever it bites: **price history begins in 2016, but positioning and fundamentals only begin in 2021.** The calm-era fundamentals are uncovered, not zero — and that gap is the single most important caveat in the modeling sections below.
+The v1 regime writeup below used the older COT extract, which began in 2021. The warehouse now carries disaggregated COT from 2006 and EIA ethanol from 2010. WASDE still begins in 2021. A later walk-forward test asked whether the newer series improve the 80% interval; they did not clear the promotion gate, so the live model is still the eight vanilla price and calendar features. See [the interval lift test](#interval-lift-test).
 
 ## Regime structure under uncertainty
 
@@ -218,6 +220,29 @@ Conformal prediction's coverage guarantee assumes exchangeability; time series v
 
 The point forecast is deliberately the random walk: the system makes no claim to predict direction, because the evidence says it can't. Its contribution is an interval that means what it says about 80% of the time, with honest, documented exceptions in violent bursts and true regime shocks. That is the whole thesis made concrete — risk-management infrastructure under regime uncertainty is not a sharper prediction, it's calibrated honesty about what isn't known.
 
+## Interval lift test
+
+After v1, the warehouse was expanded and the 80% interval was re-tested under the same walk-forward rules: expanding window, step 21, 30-day embargo, out-of-sample 2020–2026. The point forecast stayed the random walk. Candidate blocks were OHLCV volatility structure, cross-market closes, lagged disaggregated COT, lagged EIA ethanol, and the compact combination of blocks that individually improved pinball or Winkler.
+
+| Variant | Pinball mean | Winkler | Coverage | Worst regime | Promoted |
+|---|---|---|---|---|---|
+| Baseline 8 | 0.02527 | 0.367 | 77.4% | burst_spr23 34.5% | live model |
+| + Vol structure | 0.02665 | 0.390 | 76.8% | burst_spr23 29.1% | no |
+| + Cross-market | 0.02526 | 0.365 | 76.9% | burst_spr23 32.7% | no |
+| + Disaggregated COT | 0.02711 | 0.372 | 76.2% | burst_spr21 43.1% | no |
+| + EIA ethanol | 0.02582 | 0.362 | 78.0%¹ | burst_spr23 41.8% | no |
+| + Cross and EIA | 0.02579 | 0.360 | 78.7% | burst_spr23 36.4% | no |
+
+Promotion required a better pinball loss, Winkler no worse, marginal coverage near 78–84%, and worst-regime coverage no more than 3 points worse. None passed. Cross-market was the only block with a better pinball score, and the gain was tiny while coverage stayed below the band. The cross-and-ethanol combination was the closest on coverage and Winkler, and pinball moved the wrong way.
+
+¹ EIA coverage is 77.997%, just under the 78% floor, so it fails the coverage band even though it rounds to 78.0%.
+
+The served interval is still the vanilla eight-feature model. Soybeans and historical curve slope were not tested as features. Full numbers: `docs/interval_lift_results.md`.
+
+```bash
+uv run python -m pipeline.interval_lift
+```
+
 ## The scenario layer
 
 The final view turns the numbers into a read. A small language model (Kimi K2.6, instant mode) takes the calibrated band and the current regime and narrates them in producer language — "limited upside against meaningful downside exposure" — grounded strictly in the figures it is handed, with no invented price levels or contract months. It improves *interpretability*, not accuracy, and the model card says so explicitly: an LLM that dressed a no-skill point forecast up as confident would defeat the system's entire premise.
@@ -230,9 +255,10 @@ It is built to stay out of the way. Any missing key or error falls back to a det
 uv sync
 
 # the same chain the daily Action runs
-uv run python -m pipeline.build_duckdb       # 5 sources → data/openag.duckdb
+uv run python -m pipeline.build_duckdb       # sources → data/openag.duckdb
 uv run python -m pipeline.build_panel        # warehouse → feature panel (pinned regime breaks)
 uv run python -m pipeline.generate_forecast  # panel → forecast.json + model_card.json
+uv run python -m pipeline.interval_lift      # walk-forward interval comparison (does not change the live model)
 ```
 
 `generate_forecast` writes contract-shaped `backend/data/forecast.json` and `model_card.json`, validated against the Pydantic models before they're written. It requires the serialized models in `backend/models/` and will not publish an uncalibrated fallback interval. The analysis behind each section lives in `notebooks/01_regime_analysis` through `04_conformal`; the canonical panel construction (as-of joins, features, pinned regime breaks) is `pipeline/build_panel.py`.
@@ -257,7 +283,7 @@ Stated plainly, so the scope is honest:
 
 - **Single commodity, single horizon** — corn front-month only, 30-day forecast only.
 - **Front-month price for the model** — the live 1-year curve and WASDE balance sheet are dashboard context only; they are not inputs to the random-walk center or the CQR interval.
-- **Fundamentals coverage begins 2021**, which is exactly why regime features don't lift the point forecast (see the lift test).
+- **WASDE coverage begins 2021.** Disaggregated COT now starts in 2006 and EIA ethanol in 2010; neither cleared the interval promotion gate.
 - **The model is a fixed serialized artifact** — the daily refresh updates *data*, not the model; retraining-on-refresh and champion-challenger are v2.
 - **No live monitoring in v1** — coverage is measured in the calibration notebook, but automated drift/performance instrumentation (NannyML, Evidently) is a documented v2 candidate.
 

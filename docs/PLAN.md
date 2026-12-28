@@ -163,6 +163,19 @@ Each phase opens a new chat in the Claude Project. SCOPE.md and PLAN.md travel w
 - **Agentic split**: architecture/decisions in Claude chat; execution moved from **Claude Code (Haiku, paid)** to **OpenAI Codex (free student credits)**. The **Fable-5 planner experiment is dead** — Claude Fable 5 was shut down ~3 days after launch. Repo already ships `AGENTS.md`, which Codex reads.
 - **Environment**: keep the repo out of OneDrive (sync corrupts `.venv`/`.next`); git is the sync.
 
+## Post-v1 interval lift (December 2026)
+
+Owner-approved expansion of the warehouse and a walk-forward test of whether extra features improve the **30-day 80% interval**, with the random-walk point held fixed.
+
+Shipped sources, not live model inputs:
+
+- OHLCV vol structure and skew from the existing `ZC=F` bars (`vol_5/vol_63`, downside semivolatility, Parkinson, Garman–Klass, 63- and 252-day drawdowns).
+- Cross-market closes via yfinance: `CL=F` (clipped percent change and first difference; no log return, because the 2020-04-20 print was −37.63), `DX-Y.NYB`, and `BRL=X` backward as-of aligned onto the CBOT calendar.
+- CFTC disaggregated futures-only corn (`002602`) from the keyless Socrata API, paginated past 1,000 rows, replacing the 2021+ legacy noncommercial loader. Managed-money and producer/merchant net percent of open interest, plus 4-week changes. Join date is Friday of the report week.
+- EIA weekly ethanol production (`W_EPOOXE_YOP_NUS_MBBLDw.xls`) and stocks (`W_EPOOXE_SAE_NUS_MBBLw.xls`), parsed with `python-calamine`. Join date is Wednesday after the Friday week-ending date.
+
+Walk-forward (expanding window, step 21, 30-day embargo, OOS 2020–2026, 1,727 points) compared baseline, each block, and the compact combination of blocks that improved pinball or Winkler (cross-market and EIA). **No challenger was promoted.** Cross-market slightly improved pinball and Winkler but coverage was 76.9%. The cross+EIA combination improved Winkler and sat at 78.7% coverage, and pinball got worse. Full table: `docs/interval_lift_results.md`. Live artifacts stay the 8-feature model. Soybeans and historical curve slope were not added.
+
 ## Post-v1.0.0 (next)
 
 - **Blog post draft** (Sid-authored, in progress) — the journey: regime detection, the no-lift finding, RW point + calibrated interval, the LLM decision-readiness layer. The last SCOPE success criterion.

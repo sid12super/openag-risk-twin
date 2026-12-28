@@ -16,6 +16,16 @@ A public, fully-open commodity risk modeling system that demonstrates the same a
 - **Backend**: FastAPI on Render (hobby tier)
 - **CI/CD**: GitHub Actions for tests, scheduled data refresh, and model retraining
 - **Data sources**: USDA WASDE, USDA NASS, yfinance (CME front-month proxy), CFTC Commitments of Traders, NOAA US Drought Monitor, FRED macro series
+
+## Post-v1 data and interval test (owner-approved)
+
+The live forecast remains corn front-month only, 30 days, random-walk point, and the 8 vanilla features. After v1 the warehouse also carries:
+
+- CFTC **disaggregated** corn futures-only COT (`002602`, 2006–present), joined on Friday publication rather than the Tuesday as-of date
+- EIA weekly fuel-ethanol production and stocks (2010–present), joined on Wednesday publication
+- Cross-market closes: crude (`CL=F`), the US dollar index (`DX-Y.NYB`), and the Brazilian real (`BRL=X`)
+
+Those series were tested as interval features in a walk-forward lift test (`docs/interval_lift_results.md`). None cleared the promotion gate, so they are warehouse and panel context, not live model inputs. Soybeans (`ZS=F`) and historical deferred-contract curve slope stay out of the model. The live curve remains dashboard context only.
 - **Storage**: DuckDB file checked into repo's data branch (under size limits)
 - **Environment**: Python 3.13, managed with uv (`pyproject.toml` + `uv.lock`). Planning docs in `docs/`; `CLAUDE.md` and `AGENTS.md` at root for agentic coding context.
 
