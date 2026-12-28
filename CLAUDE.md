@@ -63,4 +63,4 @@ openag-risk-twin/
 
 **v1.0.0 shipped.** Live dashboard and API are up; remaining SCOPE item is the Sid-authored blog draft. See `docs/PLAN.md` for the shipped record.
 
-Post-v1 interval work is in `docs/interval_lift_results.md`. A walk-forward test of OHLCV vol structure, cross-market closes, lagged disaggregated COT, and lagged EIA ethanol did not clear the promotion gate, so the live model is still the 8 vanilla features with a random-walk point.
+Post-v1 interval work is in `docs/interval_lift_results.md`. The served gate uses tail pinball, Winkler, coverage, and worst-regime coverage. The promoted interval is the cross-market + EIA set plus `vol_ratio_5_63` (17 features). The point forecast is still the random walk.

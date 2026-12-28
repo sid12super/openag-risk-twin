@@ -79,9 +79,42 @@ def attach_context_layers(forecast_dict: dict, root: Path, as_of) -> dict:
     return forecast_dict
 
 
-# Live interval features stay the v1 vanilla set unless a walk-forward
-# challenger clears the interval promotion gate. Extra panel columns are
-# ignored here so a no-lift result cannot change the served model.
+def load_interval_spec(root: Path) -> dict | None:
+    """Served feature list and CQR mode, written only when a challenger is promoted."""
+    path = root / "backend" / "models" / "interval_spec.json"
+    if not path.exists():
+        return None
+    return json.loads(path.read_text())
+
+
+def live_features(root: Path) -> list[str]:
+    spec = load_interval_spec(root)
+    if spec and spec.get("features"):
+        return list(spec["features"])
+    return list(FEATURES_VANILLA)
+
+
+def apply_served_interval(q10_ret, q50_ret, q90_ret, vol_21, calibration) -> tuple[float, float]:
+    """RW-centered CQR band. Vol modes scale the correction by current vol."""
+    mode = calibration.get("mode", "marginal")
+    if mode in {"vol", "vol_recency"}:
+        floor = float(calibration.get("vol_floor", 0.05))
+        scale = max(float(vol_21), floor)
+        correction = float(calibration["correction"])
+        return (q10_ret - q50_ret) - correction * scale, (q90_ret - q50_ret) + correction * scale
+    correction_q10 = float(calibration.get("correction_q10", 0.0))
+    correction_q90 = float(calibration.get("correction_q90", 0.0))
+    return (q10_ret - q50_ret) + correction_q10, (q90_ret - q50_ret) + correction_q90
+
+
+def _design_matrix(feature_row: pd.Series, calibration: dict):
+    if calibration.get("kind") == "linear":
+        medians = pd.Series(calibration.get("medians", {}))
+        raw = feature_row.astype(float)
+        raw = raw.fillna(medians).fillna(0.0)
+        matrix = raw.to_numpy(dtype=float).reshape(1, -1)
+        return calibration["scaler"].transform(matrix)
+    return feature_row.to_numpy(dtype=float).reshape(1, -1)
 
 
 def load_models(root: Path):
@@ -146,14 +179,15 @@ def generate_forecast_json(root: Path, quantile_models, cqr_calibration) -> dict
 
     vol_pct = np.clip(vol_pct, 0, 100)
 
-    feature_row = latest_row[FEATURES_VANILLA]
+    features = live_features(root)
+    feature_row = latest_row[features]
     if feature_row.isna().any():
         missing = [name for name, value in feature_row.items() if pd.isna(value)]
         raise ValueError(
-            f"latest panel row {as_of} is missing vanilla features: {missing}"
+            f"latest panel row {as_of} is missing live features: {missing}"
         )
 
-    X_latest = feature_row.values.reshape(1, -1)
+    X_latest = _design_matrix(feature_row, cqr_calibration)
 
     q10_ret = float(quantile_models[0.1].predict(X_latest)[0])
     q50_ret = float(quantile_models[0.5].predict(X_latest)[0])
@@ -164,13 +198,9 @@ def generate_forecast_json(root: Path, quantile_models, cqr_calibration) -> dict
     )
     q10_ret, q50_ret, q90_ret = float(q10_ret[0]), float(q50_ret[0]), float(q90_ret[0])
 
-    # Apply CQR corrections
-    correction_q10 = cqr_calibration.get("correction_q10", 0.0)
-    correction_q90 = cqr_calibration.get("correction_q90", 0.0)
-
-    # Recenter and correct
-    low_ret = (q10_ret - q50_ret) + correction_q10
-    high_ret = (q90_ret - q50_ret) + correction_q90
+    low_ret, high_ret = apply_served_interval(
+        q10_ret, q50_ret, q90_ret, latest_row["vol_21"], cqr_calibration
+    )
 
     # Transform to price. Point stays at the random walk (no directional skill).
     low_price = last_price * np.exp(low_ret)
@@ -206,48 +236,70 @@ def generate_forecast_json(root: Path, quantile_models, cqr_calibration) -> dict
     return forecast_dict
 
 
-def generate_model_card_json() -> dict:
+def generate_model_card_json(root: Path | None = None) -> dict:
     """Generate the model card JSON payload from fixed metadata."""
+    spec = load_interval_spec(root) if root is not None else None
+    features = list(spec["features"]) if spec else list(FEATURES_VANILLA)
+    evaluation = (spec or {}).get("evaluation") or {
+        "oos_period": "2020-2026",
+        "rmse": 0.0980,
+        "skill_vs_rw": -0.0303,
+        "per_year_rmse": {
+            "2020": 0.1332,
+            "2021": 0.1072,
+            "2022": 0.1171,
+            "2023": 0.0786,
+            "2024": 0.0589,
+            "2025": 0.0826,
+            "2026": 0.0614,
+        },
+    }
+    # The schema stores the served point. Extra interval fields stay in the spec.
+    evaluation = {
+        "oos_period": evaluation["oos_period"],
+        "rmse": evaluation["rmse"],
+        "skill_vs_rw": evaluation["skill_vs_rw"],
+        "per_year_rmse": evaluation["per_year_rmse"],
+    }
+    sources = [
+        "yfinance ZC=F",
+        "USDA WASDE",
+        "CFTC COT",
+        "NOAA Drought Monitor",
+        "FRED",
+    ]
+    if any(name.startswith(("cl_", "dx_", "brl_")) for name in features):
+        sources.append("yfinance CL=F, DX-Y.NYB, BRL=X")
+    if any(name.startswith("ethanol_") for name in features):
+        sources.append("EIA weekly ethanol")
+    if any(name.startswith("mm_") for name in features):
+        sources.append("CFTC disaggregated COT")
+    tail = ""
+    if spec and "pinball_tail_mean" in spec.get("evaluation", {}):
+        ev = spec["evaluation"]
+        tail = (
+            f" The served 80% interval uses {spec['name']} "
+            f"(tail pinball {ev['pinball_tail_mean']:.5f}, "
+            f"Winkler {ev['winkler']:.5f}, coverage {ev['coverage']:.1%})."
+        )
+    kind = (spec or {}).get("model_kind", "xgboost")
+    model_name = (
+        "Random-walk point + linear quantile interval (CQR-calibrated)"
+        if kind == "linear"
+        else "Random-walk point + XGBoost quantile interval (CQR-calibrated)"
+    )
     model_card_dict = {
-        "model": "Random-walk point + XGBoost quantile interval (CQR-calibrated)",
+        "model": model_name,
         "horizon_days": 30,
         "target": "30-day log return",
-        "features": [
-            "ret_1",
-            "ret_5",
-            "ret_10",
-            "ret_21",
-            "ret_63",
-            "vol_21",
-            "sin_doy",
-            "cos_doy",
-        ],
-        "evaluation": {
-            "oos_period": "2020-2026",
-            "rmse": 0.0980,
-            "skill_vs_rw": -0.0303,
-            "per_year_rmse": {
-                "2020": 0.1332,
-                "2021": 0.1072,
-                "2022": 0.1171,
-                "2023": 0.0786,
-                "2024": 0.0589,
-                "2025": 0.0826,
-                "2026": 0.0614,
-            },
-        },
-        "data_sources": [
-            "yfinance ZC=F",
-            "USDA WASDE",
-            "CFTC COT",
-            "NOAA Drought Monitor",
-            "FRED",
-        ],
+        "features": features,
+        "evaluation": evaluation,
+        "data_sources": sources,
         "framing": (
             "Risk-management infrastructure under regime uncertainty, not a point-accuracy "
-            "predictor. The point forecast is the random walk — XGBoost showed no point-skill "
-            "over it (-0.03 vs RW) — while XGBoost quantile regression with conformal (CQR) "
-            "calibration produces the 80% interval."
+            "predictor. The point forecast is the random walk. The 80% interval is an "
+            "XGBoost quantile band, recentered on that random walk and conformal-calibrated."
+            + tail
         ),
     }
 
@@ -276,7 +328,7 @@ def main():
     print(f"✓ {forecast_path}")
 
     print("\nGenerating model_card.json...")
-    model_card_dict = generate_model_card_json()
+    model_card_dict = generate_model_card_json(root)
     model_card_path = data_dir / "model_card.json"
     model_card_path.write_text(json.dumps(model_card_dict, indent=2, default=str))
     print(f"✓ {model_card_path}")

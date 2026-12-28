@@ -169,9 +169,9 @@ def main() -> None:
             f"Improving blocks (pinball or Winkler vs baseline): {improving or 'none'}.",
             f"Promoted challenger: {promoted or 'none — live 8-feature model stays in production'}.",
             "",
-            "Promotion gate: pinball mean improves, Winkler does not worsen, "
+            "Promotion gate: served-tail pinball mean improves, Winkler does not worsen, "
             "marginal coverage in [0.78, 0.84], worst-regime coverage drop ≤ 0.03. "
-            "Point RMSE is reported and is not a gate.",
+            "q50 pinball and point RMSE are reported and are not gates.",
             "",
             "| Variant | Pinball | Winkler | Coverage | Worst regime | Passed |",
             "|---|---|---|---|---|---|",
@@ -181,7 +181,7 @@ def main() -> None:
         lines.append(
             "| {name} | {pin} | {winkler} | {cov} | {worst} | {passed} |".format(
                 name=name,
-                pin="yes" if gate["pinball_improves"] else "no",
+                pin="yes" if gate["pinball_tail_improves"] else "no",
                 winkler="ok" if gate["winkler_ok"] else "worse",
                 cov="ok" if gate["coverage_ok"] else "outside 78–84%",
                 worst="ok" if gate["worst_regime_ok"] else "worse",

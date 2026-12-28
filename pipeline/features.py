@@ -53,6 +53,12 @@ FEATURES_EIA = [
     "ethanol_stocks_chg_4w",
 ]
 
+# Pre-specified orthogonal add-ons for the tuning pass. Not a searched set.
+# mm_z_252 is a causal 252-day rolling z-score of the already-lagged COT print.
+FEATURE_MM_Z = "mm_z_252"
+FEATURE_VOL_RATIO = "vol_ratio_5_63"
+FEATURES_COMBO = FEATURES_VANILLA + FEATURES_CROSS + FEATURES_EIA
+
 FEATURE_BLOCKS = {
     "baseline": FEATURES_VANILLA,
     "vol": FEATURES_VANILLA + FEATURES_VOL,
@@ -150,6 +156,10 @@ def add_cot_features(df: pd.DataFrame) -> pd.DataFrame:
     for col in FEATURES_COT:
         if col not in out.columns:
             out[col] = np.nan
+    mm = _numeric(out["mm_net_pct_oi"], out.index)
+    roll_mean = mm.rolling(252, min_periods=63).mean()
+    roll_std = mm.rolling(252, min_periods=63).std()
+    out[FEATURE_MM_Z] = (mm - roll_mean) / roll_std.replace(0, np.nan)
     return out
 
 

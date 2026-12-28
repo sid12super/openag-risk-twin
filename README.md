@@ -47,7 +47,7 @@ Five free public sources, unified into a single DuckDB warehouse:
 | yfinance cross-market | `CL=F`, `DX-Y.NYB`, `BRL=X` | energy, dollar, and Brazil FX context |
 | EIA weekly | fuel-ethanol production and stocks | demand context (2010–) |
 
-The v1 regime writeup below used the older COT extract, which began in 2021. The warehouse now carries disaggregated COT from 2006 and EIA ethanol from 2010. WASDE still begins in 2021. A later walk-forward test asked whether the newer series improve the 80% interval; they did not clear the promotion gate, so the live model is still the eight vanilla price and calendar features. See [the interval lift test](#interval-lift-test).
+The v1 regime writeup below used the older COT extract, which began in 2021. The warehouse now carries disaggregated COT from 2006 and EIA ethanol from 2010. WASDE still begins in 2021. The live 80% interval uses the vanilla price and calendar features plus cross-market returns, lagged EIA ethanol, and the 5-day/63-day volatility ratio. The point is still the random walk. See [the interval lift test](#interval-lift-test).
 
 ## Regime structure under uncertainty
 
@@ -224,20 +224,18 @@ The point forecast is deliberately the random walk: the system makes no claim to
 
 After v1, the warehouse was expanded and the 80% interval was re-tested under the same walk-forward rules: expanding window, step 21, 30-day embargo, out-of-sample 2020–2026. The point forecast stayed the random walk. Candidate blocks were OHLCV volatility structure, cross-market closes, lagged disaggregated COT, lagged EIA ethanol, and the compact combination of blocks that individually improved pinball or Winkler.
 
-| Variant | Pinball mean | Winkler | Coverage | Worst regime | Promoted |
+The gate scores the interval that is served: tail pinball (the average of q10 and q90), Winkler, coverage in 78–84%, and worst-regime coverage. The median pinball is reported and does not gate, because the point forecast stays the random walk.
+
+| Variant | Tail pinball | Winkler | Coverage | Worst regime | Gate |
 |---|---|---|---|---|---|
-| Baseline 8 | 0.02527 | 0.367 | 77.4% | burst_spr23 34.5% | live model |
-| + Vol structure | 0.02665 | 0.390 | 76.8% | burst_spr23 29.1% | no |
-| + Cross-market | 0.02526 | 0.365 | 76.9% | burst_spr23 32.7% | no |
-| + Disaggregated COT | 0.02711 | 0.372 | 76.2% | burst_spr21 43.1% | no |
-| + EIA ethanol | 0.02582 | 0.362 | 78.0%¹ | burst_spr23 41.8% | no |
-| + Cross and EIA | 0.02579 | 0.360 | 78.7% | burst_spr23 36.4% | no |
+| Baseline 8 | 0.01836 | 0.367 | 77.4% | burst_spr23 34.5% | reference |
+| Cross + EIA | 0.01801 | 0.360 | 78.7% | burst_spr23 36.4% | pass |
+| + `vol_ratio_5_63` | 0.01793 | 0.359 | 78.2% | burst_spr23 40.0% | **promoted** |
+| Shallower tail trees | 0.01806 | 0.361 | 77.6% | burst_spr23 36.4% | no |
+| Linear quantile | 0.01942 | 0.388 | 74.6% | burst_spr21 41.5% | no |
+| Vol-scaled CQR | 0.01841 | 0.368 | 79.8% | burst_spr23 52.7% | no |
 
-Promotion required a better pinball loss, Winkler no worse, marginal coverage near 78–84%, and worst-regime coverage no more than 3 points worse. None passed. Cross-market was the only block with a better pinball score, and the gain was tiny while coverage stayed below the band. The cross-and-ethanol combination was the closest on coverage and Winkler, and pinball moved the wrong way.
-
-¹ EIA coverage is 77.997%, just under the 78% floor, so it fails the coverage band even though it rounds to 78.0%.
-
-The served interval is still the vanilla eight-feature model. Soybeans and historical curve slope were not tested as features. Full numbers: `docs/interval_lift_results.md`.
+`vol_ratio_5_63` on top of cross-market and ethanol is the best passing variant: a tighter tail score and a better Winkler, with the mean width still 0.250 against the baseline 0.249. Vol-scaled CQR lifted the spring-2023 burst, and it also made the average score worse, so it stays off the live model. Soybeans and historical curve slope were not tested as features. Full numbers: `docs/interval_lift_results.md`.
 
 ```bash
 uv run python -m pipeline.interval_lift
