@@ -8,6 +8,8 @@ import httpx
 from pydantic import ValidationError
 
 from backend.schemas import (
+    CatalystBucketTilt,
+    CatalystPulse,
     ForecastResponse,
     ModelCardResponse,
     ScenarioCard,
@@ -66,12 +68,20 @@ def _load_json(path: Path, label: str) -> dict:
 
 
 def get_forecast() -> ForecastResponse:
-    """Load the committed forecast.json and validate against the frozen contract."""
+    """Load the committed forecast.json and validate against the frozen contract.
+
+    Catalyst pulse is attached at serve time from catalysts.json. It is context
+    beside the cone and is not written into forecast.json.
+    """
     data = _load_json(get_forecast_data_path(), "forecast.json")
     try:
-        return ForecastResponse(**data)
+        forecast = ForecastResponse(**data)
     except ValidationError as exc:
         raise ArtifactError(f"forecast.json failed contract validation: {exc}") from exc
+    pulse = _catalyst_pulse()
+    if pulse is None:
+        return forecast
+    return forecast.model_copy(update={"catalyst_pulse": pulse})
 
 
 MOONSHOT_URL = "https://api.moonshot.ai/v1/chat/completions"
@@ -210,17 +220,26 @@ def _fallback_narrative(f) -> str:
     )
 
 
-def _load_catalysts() -> tuple[list[ScenarioCatalyst], date | None, str | None]:
+def _load_catalysts() -> tuple[
+    list[ScenarioCatalyst], date | None, str | None, dict[str, str], str | None
+]:
     """Read catalysts.json. A missing or broken file leaves the scenario unchanged."""
     path = get_catalysts_data_path()
+    empty: tuple[list[ScenarioCatalyst], date | None, str | None, dict[str, str], str | None] = (
+        [],
+        None,
+        None,
+        {},
+        None,
+    )
     if not path.exists():
-        return [], None, None
+        return empty
     try:
         payload = json.loads(path.read_text())
     except (OSError, json.JSONDecodeError):
-        return [], None, None
+        return empty
     if not isinstance(payload, dict):
-        return [], None, None
+        return empty
     items: list[ScenarioCatalyst] = []
     for raw in payload.get("items") or []:
         if not isinstance(raw, dict):
@@ -238,7 +257,49 @@ def _load_catalysts() -> tuple[list[ScenarioCatalyst], date | None, str | None]:
             as_of = None
     generated = payload.get("generated_at")
     generated_at = generated if isinstance(generated, str) else None
-    return items, as_of, generated_at
+    feed_status: dict[str, str] = {}
+    raw_feeds = payload.get("feed_status")
+    if isinstance(raw_feeds, dict):
+        for key, value in raw_feeds.items():
+            if isinstance(key, str) and isinstance(value, str):
+                feed_status[key] = value
+    status = payload.get("status") if isinstance(payload.get("status"), str) else None
+    return items, as_of, generated_at, feed_status, status
+
+
+def _catalyst_pulse() -> CatalystPulse | None:
+    """Compact freshness and bucket tilts. None when catalysts.json is absent."""
+    items, as_of, generated_at, feed_status, status = _load_catalysts()
+    if not items and as_of is None and generated_at is None and not feed_status:
+        return None
+    grouped: dict[str, list[ScenarioCatalyst]] = {}
+    for item in items:
+        grouped.setdefault(item.bucket, []).append(item)
+    ranked = sorted(
+        grouped,
+        key=lambda bucket: max(item.similarity for item in grouped[bucket]),
+        reverse=True,
+    )
+    buckets: list[CatalystBucketTilt] = []
+    for bucket in ranked[:3]:
+        lead = max(grouped[bucket], key=lambda item: item.similarity)
+        buckets.append(
+            CatalystBucketTilt(
+                bucket=lead.bucket,
+                tilt=_tilt_from_text(f"{lead.title} {lead.snippet}"),
+                similarity=lead.similarity,
+                title=lead.title,
+                item_count=len(grouped[bucket]),
+            )
+        )
+    return CatalystPulse(
+        as_of=as_of,
+        generated_at=generated_at,
+        status=status,
+        item_count=len(items),
+        feed_status=feed_status,
+        buckets=buckets,
+    )
 
 
 def _word_hit(text: str, words: tuple[str, ...]) -> int:
@@ -296,8 +357,10 @@ def _scenario(
     catalysts_as_of: date | None,
     generated_at: str | None,
     cards: list[ScenarioCard] | None,
+    feed_status: dict[str, str] | None = None,
 ) -> ScenarioResponse:
     present = bool(items) or catalysts_as_of is not None or generated_at is not None
+    feeds = feed_status if present and feed_status else None
     return ScenarioResponse(
         as_of=f.as_of,
         regime=f.regime.label,
@@ -307,6 +370,7 @@ def _scenario(
         cards=cards if present else None,
         catalysts_as_of=catalysts_as_of if present else None,
         catalysts_generated_at=generated_at if present else None,
+        feed_status=feeds,
     )
 
 
@@ -315,6 +379,7 @@ def _fallback(
     items: list[ScenarioCatalyst] | None = None,
     catalysts_as_of: date | None = None,
     generated_at: str | None = None,
+    feed_status: dict[str, str] | None = None,
 ) -> ScenarioResponse:
     loaded = items or []
     cards = _stub_cards(loaded) if loaded else None
@@ -326,6 +391,7 @@ def _fallback(
         catalysts_as_of,
         generated_at,
         cards,
+        feed_status,
     )
 
 
@@ -450,19 +516,19 @@ def _kimi(f, items: list[ScenarioCatalyst], api_key: str) -> str:
 
 def get_scenario() -> ScenarioResponse:
     f = get_forecast()  # live context, so the note matches the chart
-    items, catalysts_as_of, generated_at = _load_catalysts()
+    items, catalysts_as_of, generated_at, feed_status, _status = _load_catalysts()
     cache_key = _cache_key(f, items, generated_at)
     if cache_key in _scenario_cache:
         return _scenario_cache[cache_key]
 
     api_key = os.getenv("MOONSHOT_API_KEY")
     if not api_key:
-        return _fallback(f, items, catalysts_as_of, generated_at)
+        return _fallback(f, items, catalysts_as_of, generated_at, feed_status)
 
     try:
         content = _kimi(f, items, api_key)
         if not content:
-            return _fallback(f, items, catalysts_as_of, generated_at)
+            return _fallback(f, items, catalysts_as_of, generated_at, feed_status)
         if not items:
             result = ScenarioResponse(
                 as_of=f.as_of,
@@ -474,17 +540,24 @@ def get_scenario() -> ScenarioResponse:
             return result
         parsed = parse_kimi_cards(_extract_json(content), items)
         if parsed is None:
-            return _fallback(f, items, catalysts_as_of, generated_at)
+            return _fallback(f, items, catalysts_as_of, generated_at, feed_status)
         narrative, cards = parsed
         if not cards:
             cards = _stub_cards(items)
         result = _scenario(
-            f, narrative, "kimi-k2.6", items, catalysts_as_of, generated_at, cards
+            f,
+            narrative,
+            "kimi-k2.6",
+            items,
+            catalysts_as_of,
+            generated_at,
+            cards,
+            feed_status,
         )
         _scenario_cache[cache_key] = result  # cache only successful calls
         return result
     except Exception:
-        return _fallback(f, items, catalysts_as_of, generated_at)
+        return _fallback(f, items, catalysts_as_of, generated_at, feed_status)
 
 
 def get_model_card() -> ModelCardResponse:

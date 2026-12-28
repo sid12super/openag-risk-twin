@@ -56,6 +56,12 @@ def test_forecast():
         assert isinstance(data["term_structure"]["points"], list)
     if data.get("fundamentals"):
         assert data["fundamentals"]["status"] in {"ok", "partial", "unavailable"}
+    if data.get("catalyst_pulse"):
+        pulse = data["catalyst_pulse"]
+        assert pulse["item_count"] >= 0
+        assert isinstance(pulse["buckets"], list)
+        for bucket in pulse["buckets"]:
+            assert bucket["tilt"] in {"bullish", "bearish", "neutral"}
 
 
 def test_scenario(monkeypatch):
@@ -78,6 +84,8 @@ def test_scenario(monkeypatch):
             assert card["sources"]
     if data.get("catalysts") is not None:
         assert isinstance(data["catalysts"], list)
+    if data.get("feed_status") is not None:
+        assert isinstance(data["feed_status"], dict)
 
 
 def test_model_card():
@@ -98,6 +106,13 @@ def test_model_card():
     assert "data_sources" in data
     assert "framing" in data
     assert "risk" in data["framing"].lower()
+    assert len(data["features"]) == 17
+    if data.get("interval_lift"):
+        lift = data["interval_lift"]
+        assert lift["served_feature_count"] == 17
+        assert lift["served"]["coverage"] >= lift["coverage_band"][0]
+    if data.get("feature_groups"):
+        assert sum(group["count"] for group in data["feature_groups"]) == 17
 
 
 def test_forecast_missing_artifact_returns_503(monkeypatch, tmp_path):

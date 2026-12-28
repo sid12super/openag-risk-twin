@@ -89,6 +89,79 @@ class Evaluation(BaseModel):
     per_year_rmse: dict[str, float] = Field(
         description="keys are 4-digit year strings 2020..2026"
     )
+    pinball_tail_mean: float | None = Field(
+        default=None,
+        description="mean of served q10/q90 pinball; omitted by older artifacts",
+    )
+    winkler: float | None = Field(
+        default=None,
+        description="Winkler interval score for the served 80% band",
+    )
+    coverage: float | None = Field(
+        default=None,
+        description="marginal coverage of the served 80% band, 0-1",
+    )
+    width: float | None = Field(
+        default=None,
+        description="mean width of the served interval, in log-return units",
+    )
+    worst_regime: str | None = None
+    worst_regime_coverage: float | None = Field(
+        default=None,
+        description="coverage inside the worst-covered regime, 0-1",
+    )
+
+
+class IntervalScore(BaseModel):
+    """Walk-forward interval scores. Lower pinball and Winkler are tighter bands."""
+
+    pinball_tail_mean: float
+    winkler: float
+    coverage: float
+    width: float | None = None
+    worst_regime: str | None = None
+    worst_regime_coverage: float | None = None
+
+
+class RegimeCoverage(BaseModel):
+    """One regime's interval coverage, baseline versus the served model."""
+
+    regime: str
+    baseline_coverage: float
+    served_coverage: float
+    n: int | None = None
+
+
+class FeatureGroup(BaseModel):
+    """One served feature block, with the publication lag used at join time."""
+
+    id: str
+    label: str
+    count: int = Field(ge=1)
+    features: list[str] = Field(min_length=1)
+    lag: str
+    symbols: list[str] = Field(default_factory=list)
+
+
+class IntervalLift(BaseModel):
+    """Walk-forward lift of the served interval versus the 8-feature baseline.
+
+    The random-walk point stays fixed. These scores describe the calibrated
+    band only and are not a directional forecast.
+    """
+
+    variant: str
+    baseline_name: str = "baseline"
+    baseline_feature_count: int
+    served_feature_count: int
+    coverage_band: list[float] = Field(
+        min_length=2,
+        max_length=2,
+        description="promotion coverage band, inclusive, as fractions",
+    )
+    served: IntervalScore
+    baseline: IntervalScore
+    regimes: list[RegimeCoverage] = Field(default_factory=list)
 
 
 class CurvePoint(BaseModel):
@@ -157,6 +230,31 @@ class Fundamentals(BaseModel):
 
 # --- Endpoint response models ---------------------------------------------
 
+class CatalystBucketTilt(BaseModel):
+    """Lead tilt for one catalyst bucket. Context beside the cone, not a forecast."""
+
+    bucket: CatalystBucket
+    tilt: CatalystTilt
+    similarity: float = Field(ge=-1, le=1)
+    title: str
+    item_count: int = Field(ge=1)
+
+
+class CatalystPulse(BaseModel):
+    """Compact catalyst freshness and bucket tilts for the forecast view.
+
+    Built from catalysts.json at serve time. It does not enter the interval
+    model and does not redraw the calibrated 30-day cone.
+    """
+
+    as_of: Date | None = None
+    generated_at: str | None = None
+    status: str | None = None
+    item_count: int = Field(ge=0)
+    feed_status: dict[str, str] = Field(default_factory=dict)
+    buckets: list[CatalystBucketTilt] = Field(default_factory=list)
+
+
 class ForecastResponse(BaseModel):
     as_of: Date = Field(description="forecast anchor date; == history[-1].date")
     horizon_days: int = Field(description="forecast horizon; v1 is 30 only")
@@ -174,6 +272,13 @@ class ForecastResponse(BaseModel):
     fundamentals: Fundamentals | None = Field(
         default=None,
         description="optional WASDE US corn balance sheet; omitted by older artifacts",
+    )
+    catalyst_pulse: CatalystPulse | None = Field(
+        default=None,
+        description=(
+            "optional catalyst freshness and bucket tilts; omitted when "
+            "catalysts.json is missing. Context only — does not move the band."
+        ),
     )
 
     @model_validator(mode="after")
@@ -254,6 +359,10 @@ class ScenarioResponse(BaseModel):
     )
     catalysts_as_of: Date | None = None
     catalysts_generated_at: str | None = None
+    feed_status: dict[str, str] | None = Field(
+        default=None,
+        description="optional per-feed status from the latest catalyst pull",
+    )
 
 
 class ModelCardResponse(BaseModel):
@@ -264,3 +373,14 @@ class ModelCardResponse(BaseModel):
     evaluation: Evaluation
     data_sources: list[str] = Field(min_length=1)
     framing: str
+    feature_groups: list[FeatureGroup] | None = Field(
+        default=None,
+        description="optional grouped served features with publication-lag badges",
+    )
+    interval_lift: IntervalLift | None = Field(
+        default=None,
+        description=(
+            "optional walk-forward interval lift versus the 8-feature baseline. "
+            "Describes the calibrated band; the point forecast stays the random walk."
+        ),
+    )

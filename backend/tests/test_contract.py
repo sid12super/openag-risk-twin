@@ -131,6 +131,43 @@ def test_model_card_year_keys_locked():
     assert len(card.features) == EXPECTED_FEATURE_COUNT
 
 
+def test_model_card_interval_lift_is_served_from_the_artifact():
+    card = get_model_card()
+    assert card.feature_groups is not None
+    assert sum(group.count for group in card.feature_groups) == EXPECTED_FEATURE_COUNT
+    lags = {group.lag for group in card.feature_groups}
+    assert "EIA Wed lag" in lags
+    assert "FX as-of join" in lags
+
+    lift = card.interval_lift
+    assert lift is not None
+    assert lift.variant == "combo_vol_ratio"
+    assert lift.baseline_feature_count == 8
+    assert lift.served_feature_count == EXPECTED_FEATURE_COUNT
+    band_low, band_high = lift.coverage_band
+    assert band_low <= lift.served.coverage <= band_high
+    assert lift.served.winkler < lift.baseline.winkler
+    assert lift.served.pinball_tail_mean < lift.baseline.pinball_tail_mean
+    assert card.evaluation.coverage == lift.served.coverage
+    assert card.evaluation.winkler == lift.served.winkler
+    worst = next(row for row in lift.regimes if row.regime == lift.served.worst_regime)
+    assert worst.regime == "burst_spr23"
+    assert worst.served_coverage > worst.baseline_coverage
+
+
+def test_forecast_catalyst_pulse_is_context_only():
+    forecast = get_forecast()
+    pulse = forecast.catalyst_pulse
+    assert pulse is not None
+    assert pulse.item_count > 0
+    assert pulse.buckets
+    for bucket in pulse.buckets:
+        assert bucket.tilt in {"bullish", "bearish", "neutral"}
+        assert bucket.item_count >= 1
+    # The pulse rides beside the cone; the served band itself is unchanged.
+    assert forecast.interval_80.low < forecast.point < forecast.interval_80.high
+
+
 def test_openapi_snapshot():
     """Freeze the wire contract. Delete the snapshot to regenerate intentionally."""
     try:

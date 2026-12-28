@@ -16,7 +16,13 @@ import duckdb
 import joblib
 
 from backend.schemas import ForecastResponse, HistoryPoint, ModelCardResponse
-from pipeline.features import FEATURES_VANILLA, engineer_features
+from pipeline.features import (
+    FEATURE_VOL_RATIO,
+    FEATURES_CROSS,
+    FEATURES_EIA,
+    FEATURES_VANILLA,
+    engineer_features,
+)
 from pipeline.sources import curve_yf, wasde
 
 
@@ -236,6 +242,154 @@ def generate_forecast_json(root: Path, quantile_models, cqr_calibration) -> dict
     return forecast_dict
 
 
+_REGIME_ORDER = [
+    "calm_16_21",
+    "breakout_21",
+    "burst_spr21",
+    "high_21_22",
+    "cooling_22_23",
+    "burst_spr23",
+    "low_23_26",
+]
+
+# Lag badges describe the join, not a forecast input. Cross-market closes are
+# as-of aligned onto the CBOT calendar; EIA week-ending prints publish Wednesday.
+_FEATURE_GROUP_SPECS = (
+    {
+        "id": "price_seasonality",
+        "label": "Price & seasonality",
+        "features": FEATURES_VANILLA,
+        "lag": "Same-session close",
+        "symbols": ["ZC=F"],
+    },
+    {
+        "id": "cross_market",
+        "label": "Cross-market",
+        "features": FEATURES_CROSS,
+        "lag": "FX as-of join",
+        "symbols": ["CL=F", "DX-Y.NYB", "BRL=X"],
+    },
+    {
+        "id": "eia_ethanol",
+        "label": "EIA ethanol",
+        "features": FEATURES_EIA,
+        "lag": "EIA Wed lag",
+        "symbols": ["ethanol prod", "ethanol stocks"],
+    },
+    {
+        "id": "vol_ratio",
+        "label": "Short/long vol",
+        "features": [FEATURE_VOL_RATIO],
+        "lag": "Same-session vol",
+        "symbols": [FEATURE_VOL_RATIO],
+    },
+)
+
+
+def _feature_groups(features: list[str]) -> list[dict]:
+    """Group the served feature list. Unknown names land in an Other block."""
+    served = set(features)
+    groups: list[dict] = []
+    claimed: set[str] = set()
+    for spec in _FEATURE_GROUP_SPECS:
+        members = [name for name in spec["features"] if name in served]
+        if not members:
+            continue
+        claimed.update(members)
+        groups.append(
+            {
+                "id": spec["id"],
+                "label": spec["label"],
+                "count": len(members),
+                "features": members,
+                "lag": spec["lag"],
+                "symbols": list(spec["symbols"]),
+            }
+        )
+    leftover = [name for name in features if name not in claimed]
+    if leftover:
+        groups.append(
+            {
+                "id": "other",
+                "label": "Other",
+                "count": len(leftover),
+                "features": leftover,
+                "lag": "As specified",
+                "symbols": [],
+            }
+        )
+    return groups
+
+
+def _interval_score(block: dict) -> dict:
+    return {
+        "pinball_tail_mean": block["pinball_tail_mean"],
+        "winkler": block["winkler"],
+        "coverage": block["coverage"],
+        "width": block.get("width"),
+        "worst_regime": block.get("worst_regime"),
+        "worst_regime_coverage": block.get("worst_regime_coverage"),
+    }
+
+
+def _interval_lift(root: Path, spec: dict, features: list[str]) -> dict | None:
+    """Compact walk-forward lift versus the 8-feature baseline, if the report exists."""
+    path = root / "docs" / "interval_lift_results.json"
+    if not path.exists():
+        return None
+    try:
+        payload = json.loads(path.read_text())
+    except (OSError, json.JSONDecodeError):
+        return None
+    if not isinstance(payload, dict):
+        return None
+    scores = payload.get("scores") or {}
+    name = spec.get("name")
+    baseline = scores.get("baseline")
+    served = scores.get(name) if isinstance(name, str) else None
+    if not isinstance(baseline, dict) or not isinstance(served, dict):
+        return None
+    if "pinball_tail_mean" not in baseline or "pinball_tail_mean" not in served:
+        return None
+    gate = (payload.get("gates") or {}).get(name) or {}
+    band = gate.get("coverage_band") if isinstance(gate, dict) else None
+    if not (
+        isinstance(band, list)
+        and len(band) == 2
+        and all(isinstance(value, (int, float)) for value in band)
+    ):
+        band = [0.78, 0.84]
+    base_reg = baseline.get("per_regime_coverage") or {}
+    served_reg = served.get("per_regime_coverage") or {}
+    regimes = []
+    if isinstance(base_reg, dict) and isinstance(served_reg, dict):
+        for regime in _REGIME_ORDER:
+            left = base_reg.get(regime)
+            right = served_reg.get(regime)
+            if not isinstance(left, dict) or not isinstance(right, dict):
+                continue
+            if "coverage" not in left or "coverage" not in right:
+                continue
+            regimes.append(
+                {
+                    "regime": regime,
+                    "baseline_coverage": left["coverage"],
+                    "served_coverage": right["coverage"],
+                    "n": right.get("n"),
+                }
+            )
+    return {
+        "variant": name,
+        "baseline_name": "baseline",
+        "baseline_feature_count": len(FEATURES_VANILLA),
+        "served_feature_count": len(features),
+        "coverage_band": [float(band[0]), float(band[1])],
+        "served": _interval_score(served),
+        "baseline": _interval_score(baseline),
+        "regimes": regimes,
+    }
+
+
 def generate_model_card_json(root: Path | None = None) -> dict:
     """Generate the model card JSON payload from fixed metadata."""
     spec = load_interval_spec(root) if root is not None else None
@@ -254,13 +408,24 @@ def generate_model_card_json(root: Path | None = None) -> dict:
             "2026": 0.0614,
         },
     }
-    # The schema stores the served point. Extra interval fields stay in the spec.
+    # Point metrics stay required. Interval scores ride along when the spec has them.
     evaluation = {
         "oos_period": evaluation["oos_period"],
         "rmse": evaluation["rmse"],
         "skill_vs_rw": evaluation["skill_vs_rw"],
         "per_year_rmse": evaluation["per_year_rmse"],
     }
+    spec_eval = (spec or {}).get("evaluation") or {}
+    for key in (
+        "pinball_tail_mean",
+        "winkler",
+        "coverage",
+        "width",
+        "worst_regime",
+        "worst_regime_coverage",
+    ):
+        if key in spec_eval:
+            evaluation[key] = spec_eval[key]
     sources = [
         "yfinance ZC=F",
         "USDA WASDE",
@@ -295,6 +460,8 @@ def generate_model_card_json(root: Path | None = None) -> dict:
         "features": features,
         "evaluation": evaluation,
         "data_sources": sources,
+        "feature_groups": _feature_groups(features),
+        "interval_lift": _interval_lift(root, spec, features) if root is not None and spec else None,
         "framing": (
             "Risk-management infrastructure under regime uncertainty, not a point-accuracy "
             "predictor. The point forecast is the random walk. The 80% interval is an "

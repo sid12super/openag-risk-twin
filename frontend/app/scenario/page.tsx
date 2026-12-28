@@ -9,12 +9,16 @@ import {
   CatalystTilt,
   REGIME_DISPLAY_NAMES,
   ScenarioCard,
+  ScenarioCatalyst,
   ScenarioResponse,
   TILT_LABELS,
 } from '@/lib/types';
 import { Loading } from '@/components/Loading';
 import { ErrorState } from '@/components/ErrorState';
 import { SectionCard, StatusChip } from '@/components/SectionCard';
+import { FEED_LABELS, formatUtc } from '@/lib/format';
+
+const OBSERVATION_SOURCES = new Set(['US Drought Monitor', 'Open-Meteo']);
 
 const TILT_TONE: Record<CatalystTilt, 'carry' | 'invert' | 'flat'> = {
   bullish: 'carry',
@@ -30,21 +34,6 @@ function isTilt(value: string): value is CatalystTilt {
   return value in TILT_LABELS;
 }
 
-function formatUtc(iso: string | null | undefined): string | null {
-  if (!iso) return null;
-  const parsed = new Date(iso);
-  if (Number.isNaN(parsed.getTime())) return iso;
-  return new Intl.DateTimeFormat('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'UTC',
-    timeZoneName: 'short',
-  }).format(parsed);
-}
-
 function ExternalLink({ href, children }: { href: string; children: ReactNode }) {
   if (!href) return <span className="text-sm text-[--ink]">{children}</span>;
   return (
@@ -56,6 +45,49 @@ function ExternalLink({ href, children }: { href: string; children: ReactNode })
     >
       {children}
     </a>
+  );
+}
+
+function FeedStatus({ feeds }: { feeds: Record<string, string> }) {
+  const entries = Object.entries(feeds);
+  if (entries.length === 0) return null;
+  return (
+    <ul className="flex flex-wrap gap-1.5">
+      {entries.map(([key, status]) => (
+        <li
+          key={key}
+          className="px-2 py-0.5 rounded bg-[--bg] border border-[--line] text-[11px] font-mono text-[--muted]"
+        >
+          {FEED_LABELS[key] ?? key} · {status}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function CatalystItem({ item }: { item: ScenarioCatalyst }) {
+  const similarity = Math.min(Math.max(item.similarity, 0), 1);
+  return (
+    <li className="py-3 first:pt-0 last:pb-0">
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+        <ExternalLink href={item.url}>{item.title}</ExternalLink>
+        <span className="text-xs text-[--muted] font-mono shrink-0">
+          {isBucket(item.bucket) ? BUCKET_LABELS[item.bucket] : item.bucket}
+          {' · '}
+          match {item.similarity.toFixed(2)}
+        </span>
+      </div>
+      <div className="mt-2 h-1.5 rounded bg-[--line] overflow-hidden max-w-xs">
+        <div className="h-full rounded bg-[--accent]" style={{ width: `${similarity * 100}%` }} />
+      </div>
+      <p className="text-xs text-[--muted] mt-1">
+        {item.source}
+        {item.published_at ? ` · ${item.published_at}` : ''}
+      </p>
+      {item.snippet ? (
+        <p className="text-sm text-[--ink] mt-1 leading-relaxed">{item.snippet}</p>
+      ) : null}
+    </li>
   );
 }
 
@@ -138,6 +170,9 @@ export default function ScenarioPage() {
     return leftRank - rightRank;
   });
   const pulled = formatUtc(data.catalysts_generated_at);
+  const observations = catalysts.filter((item) => OBSERVATION_SOURCES.has(item.source));
+  const headlines = catalysts.filter((item) => !OBSERVATION_SOURCES.has(item.source));
+  const feeds = data.feed_status ?? {};
 
   return (
     <div className="space-y-8 animate-[fadeIn_400ms_ease-out]">
@@ -150,13 +185,18 @@ export default function ScenarioPage() {
         </span>
       </div>
 
-      <div className="bg-[--surface] border border-[--line] rounded p-5 md:p-6 max-w-3xl">
-        <p className="text-base leading-relaxed text-[--ink]">{data.narrative}</p>
-        <p className="text-xs text-[--muted] mt-4 leading-relaxed">
+      <SectionCard kicker="Scenario note" title="What the next 30 days means for marketing">
+        <p className="text-base leading-relaxed text-[--ink] max-w-3xl">{data.narrative}</p>
+        <p className="text-xs text-[--muted] mt-4 leading-relaxed max-w-3xl">
           The note is grounded in the served band, live curve structure, and WASDE balance-sheet figures.
           Catalysts beside it are context. They do not redraw the calibrated 30-day cone.
         </p>
-      </div>
+        {Object.keys(feeds).length > 0 && (
+          <div className="mt-4">
+            <FeedStatus feeds={feeds} />
+          </div>
+        )}
+      </SectionCard>
 
       {cards.length > 0 && (
         <SectionCard
@@ -179,10 +219,10 @@ export default function ScenarioPage() {
         </SectionCard>
       )}
 
-      {catalysts.length > 0 && (
+      {observations.length > 0 && (
         <SectionCard
-          kicker="Verified items"
-          title="Weather, policy, and news that cleared the filter"
+          kicker="Field observations"
+          title="US and Brazil weather and drought"
           aside={
             data.catalysts_as_of ? (
               <span className="text-xs text-[--muted] font-mono">As of {data.catalysts_as_of}</span>
@@ -190,24 +230,29 @@ export default function ScenarioPage() {
           }
         >
           <ul className="divide-y divide-[--line]">
-            {catalysts.map((item) => (
-              <li key={item.id} className="py-3 first:pt-0 last:pb-0">
-                <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
-                  <ExternalLink href={item.url}>{item.title}</ExternalLink>
-                  <span className="text-xs text-[--muted] font-mono shrink-0">
-                    {isBucket(item.bucket) ? BUCKET_LABELS[item.bucket] : item.bucket}
-                    {' · '}
-                    match {item.similarity.toFixed(2)}
-                  </span>
-                </div>
-                <p className="text-xs text-[--muted] mt-1">
-                  {item.source}
-                  {item.published_at ? ` · ${item.published_at}` : ''}
-                </p>
-                {item.snippet ? (
-                  <p className="text-sm text-[--ink] mt-1 leading-relaxed">{item.snippet}</p>
-                ) : null}
-              </li>
+            {observations.map((item) => (
+              <CatalystItem key={item.id} item={item} />
+            ))}
+          </ul>
+          <p className="text-xs text-[--muted] mt-4 leading-relaxed">
+            These readings come from the drought map and the station weather pull. They do not move the price band.
+          </p>
+        </SectionCard>
+      )}
+
+      {headlines.length > 0 && (
+        <SectionCard
+          kicker="Verified items"
+          title="Policy and news that cleared the filter"
+          aside={
+            data.catalysts_as_of && observations.length === 0 ? (
+              <span className="text-xs text-[--muted] font-mono">As of {data.catalysts_as_of}</span>
+            ) : null
+          }
+        >
+          <ul className="divide-y divide-[--line]">
+            {headlines.map((item) => (
+              <CatalystItem key={item.id} item={item} />
             ))}
           </ul>
           <p className="text-xs text-[--muted] mt-4 leading-relaxed">

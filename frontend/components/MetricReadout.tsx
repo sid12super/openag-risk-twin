@@ -4,10 +4,11 @@ interface MetricReadoutProps {
   label: string;
   value: number;
   decimals?: number;
+  display?: string;
 }
 
-export function MetricReadout({ label, value, decimals = 2 }: MetricReadoutProps) {
-  const formatted = value.toFixed(decimals);
+export function MetricReadout({ label, value, decimals = 2, display }: MetricReadoutProps) {
+  const formatted = display ?? value.toFixed(decimals);
 
   return (
     <div className="flex flex-col gap-1">

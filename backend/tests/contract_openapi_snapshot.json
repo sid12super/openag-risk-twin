@@ -161,6 +161,118 @@
         "title": "BalanceSheetYear",
         "type": "object"
       },
+      "CatalystBucketTilt": {
+        "description": "Lead tilt for one catalyst bucket. Context beside the cone, not a forecast.",
+        "properties": {
+          "bucket": {
+            "enum": [
+              "us_brazil_weather",
+              "tariffs_trade",
+              "ag_biofuel_policy",
+              "exports_wasde",
+              "macro_geopolitics"
+            ],
+            "title": "Bucket",
+            "type": "string"
+          },
+          "item_count": {
+            "minimum": 1.0,
+            "title": "Item Count",
+            "type": "integer"
+          },
+          "similarity": {
+            "maximum": 1.0,
+            "minimum": -1.0,
+            "title": "Similarity",
+            "type": "number"
+          },
+          "tilt": {
+            "enum": [
+              "bullish",
+              "bearish",
+              "neutral"
+            ],
+            "title": "Tilt",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "bucket",
+          "tilt",
+          "similarity",
+          "title",
+          "item_count"
+        ],
+        "title": "CatalystBucketTilt",
+        "type": "object"
+      },
+      "CatalystPulse": {
+        "description": "Compact catalyst freshness and bucket tilts for the forecast view.\n\nBuilt from catalysts.json at serve time. It does not enter the interval\nmodel and does not redraw the calibrated 30-day cone.",
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "buckets": {
+            "items": {
+              "$ref": "#/components/schemas/CatalystBucketTilt"
+            },
+            "title": "Buckets",
+            "type": "array"
+          },
+          "feed_status": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Feed Status",
+            "type": "object"
+          },
+          "generated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generated At"
+          },
+          "item_count": {
+            "minimum": 0.0,
+            "title": "Item Count",
+            "type": "integer"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "required": [
+          "item_count"
+        ],
+        "title": "CatalystPulse",
+        "type": "object"
+      },
       "CurvePoint": {
         "description": "One listed CBOT corn delivery on the live 1-year curve.",
         "properties": {
@@ -236,6 +348,18 @@
       },
       "Evaluation": {
         "properties": {
+          "coverage": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "marginal coverage of the served 80% band, 0-1",
+            "title": "Coverage"
+          },
           "oos_period": {
             "title": "Oos Period",
             "type": "string"
@@ -248,6 +372,18 @@
             "title": "Per Year Rmse",
             "type": "object"
           },
+          "pinball_tail_mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "mean of served q10/q90 pinball; omitted by older artifacts",
+            "title": "Pinball Tail Mean"
+          },
           "rmse": {
             "title": "Rmse",
             "type": "number"
@@ -256,6 +392,53 @@
             "description": "1 - RMSE/RMSE_rw; negative = worse than RW",
             "title": "Skill Vs Rw",
             "type": "number"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "mean width of the served interval, in log-return units",
+            "title": "Width"
+          },
+          "winkler": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Winkler interval score for the served 80% band",
+            "title": "Winkler"
+          },
+          "worst_regime": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worst Regime"
+          },
+          "worst_regime_coverage": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "coverage inside the worst-covered regime, 0-1",
+            "title": "Worst Regime Coverage"
           }
         },
         "required": [
@@ -267,6 +450,52 @@
         "title": "Evaluation",
         "type": "object"
       },
+      "FeatureGroup": {
+        "description": "One served feature block, with the publication lag used at join time.",
+        "properties": {
+          "count": {
+            "minimum": 1.0,
+            "title": "Count",
+            "type": "integer"
+          },
+          "features": {
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Features",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "lag": {
+            "title": "Lag",
+            "type": "string"
+          },
+          "symbols": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Symbols",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "count",
+          "features",
+          "lag"
+        ],
+        "title": "FeatureGroup",
+        "type": "object"
+      },
       "ForecastResponse": {
         "properties": {
           "as_of": {
@@ -274,6 +503,17 @@
             "format": "date",
             "title": "As Of",
             "type": "string"
+          },
+          "catalyst_pulse": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CatalystPulse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "optional catalyst freshness and bucket tilts; omitted when catalysts.json is missing. Context only \u2014 does not move the band."
           },
           "fundamentals": {
             "anyOf": [
@@ -478,6 +718,118 @@
         "title": "Interval80",
         "type": "object"
       },
+      "IntervalLift": {
+        "description": "Walk-forward lift of the served interval versus the 8-feature baseline.\n\nThe random-walk point stays fixed. These scores describe the calibrated\nband only and are not a directional forecast.",
+        "properties": {
+          "baseline": {
+            "$ref": "#/components/schemas/IntervalScore"
+          },
+          "baseline_feature_count": {
+            "title": "Baseline Feature Count",
+            "type": "integer"
+          },
+          "baseline_name": {
+            "default": "baseline",
+            "title": "Baseline Name",
+            "type": "string"
+          },
+          "coverage_band": {
+            "description": "promotion coverage band, inclusive, as fractions",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Coverage Band",
+            "type": "array"
+          },
+          "regimes": {
+            "items": {
+              "$ref": "#/components/schemas/RegimeCoverage"
+            },
+            "title": "Regimes",
+            "type": "array"
+          },
+          "served": {
+            "$ref": "#/components/schemas/IntervalScore"
+          },
+          "served_feature_count": {
+            "title": "Served Feature Count",
+            "type": "integer"
+          },
+          "variant": {
+            "title": "Variant",
+            "type": "string"
+          }
+        },
+        "required": [
+          "variant",
+          "baseline_feature_count",
+          "served_feature_count",
+          "coverage_band",
+          "served",
+          "baseline"
+        ],
+        "title": "IntervalLift",
+        "type": "object"
+      },
+      "IntervalScore": {
+        "description": "Walk-forward interval scores. Lower pinball and Winkler are tighter bands.",
+        "properties": {
+          "coverage": {
+            "title": "Coverage",
+            "type": "number"
+          },
+          "pinball_tail_mean": {
+            "title": "Pinball Tail Mean",
+            "type": "number"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width"
+          },
+          "winkler": {
+            "title": "Winkler",
+            "type": "number"
+          },
+          "worst_regime": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worst Regime"
+          },
+          "worst_regime_coverage": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worst Regime Coverage"
+          }
+        },
+        "required": [
+          "pinball_tail_mean",
+          "winkler",
+          "coverage"
+        ],
+        "title": "IntervalScore",
+        "type": "object"
+      },
       "ModelCardResponse": {
         "properties": {
           "data_sources": {
@@ -490,6 +842,21 @@
           },
           "evaluation": {
             "$ref": "#/components/schemas/Evaluation"
+          },
+          "feature_groups": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/FeatureGroup"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "optional grouped served features with publication-lag badges",
+            "title": "Feature Groups"
           },
           "features": {
             "items": {
@@ -506,6 +873,17 @@
           "horizon_days": {
             "title": "Horizon Days",
             "type": "integer"
+          },
+          "interval_lift": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IntervalLift"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "optional walk-forward interval lift versus the 8-feature baseline. Describes the calibrated band; the point forecast stays the random walk."
           },
           "model": {
             "title": "Model",
@@ -556,6 +934,41 @@
           "vol_pct"
         ],
         "title": "Regime",
+        "type": "object"
+      },
+      "RegimeCoverage": {
+        "description": "One regime's interval coverage, baseline versus the served model.",
+        "properties": {
+          "baseline_coverage": {
+            "title": "Baseline Coverage",
+            "type": "number"
+          },
+          "n": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N"
+          },
+          "regime": {
+            "title": "Regime",
+            "type": "string"
+          },
+          "served_coverage": {
+            "title": "Served Coverage",
+            "type": "number"
+          }
+        },
+        "required": [
+          "regime",
+          "baseline_coverage",
+          "served_coverage"
+        ],
+        "title": "RegimeCoverage",
         "type": "object"
       },
       "ScenarioCard": {
@@ -759,6 +1172,21 @@
               }
             ],
             "title": "Catalysts Generated At"
+          },
+          "feed_status": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "optional per-feed status from the latest catalyst pull",
+            "title": "Feed Status"
           },
           "narrative": {
             "title": "Narrative",

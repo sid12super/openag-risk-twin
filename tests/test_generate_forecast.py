@@ -19,6 +19,21 @@ def test_load_models_reads_committed_artifacts():
     assert "correction_q90" in calibration
 
 
+def test_model_card_carries_grouped_features_and_interval_lift():
+    from backend.schemas import ModelCardResponse
+    from pipeline.generate_forecast import generate_model_card_json
+
+    root = Path(__file__).resolve().parents[1]
+    card = generate_model_card_json(root)
+    ModelCardResponse(**card)
+    assert len(card["features"]) == 17
+    assert [group["count"] for group in card["feature_groups"]] == [8, 4, 4, 1]
+    lift = card["interval_lift"]
+    assert lift["variant"] == "combo_vol_ratio"
+    assert lift["served"]["winkler"] < lift["baseline"]["winkler"]
+    assert lift["baseline"]["worst_regime_coverage"] < lift["served"]["worst_regime_coverage"]
+
+
 def test_attach_context_layers_falls_back_when_sources_fail(monkeypatch, tmp_path: Path):
     monkeypatch.setattr(
         curve_yf,

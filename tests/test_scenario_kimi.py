@@ -37,7 +37,7 @@ def _load(monkeypatch, items: list[ScenarioCatalyst] | None):
     generated = "2026-12-28T15:00:00+00:00" if items else None
     monkeypatch.setattr(
         "backend.stubs._load_catalysts",
-        lambda: (loaded, as_of, generated),
+        lambda: (loaded, as_of, generated, {}, None),
     )
 
 

@@ -10,6 +10,7 @@ import { IntervalChart } from '@/components/IntervalChart';
 import { ForwardCurveChart } from '@/components/ForwardCurveChart';
 import { WasdeBalance } from '@/components/WasdeBalance';
 import { SectionCard } from '@/components/SectionCard';
+import { CatalystPulse } from '@/components/CatalystPulse';
 
 export default function ForecastPage() {
   const [data, setData] = useState<ForecastResponse | null>(null);
@@ -74,18 +75,27 @@ export default function ForecastPage() {
         </div>
       </div>
 
-      <SectionCard kicker="Uncertainty cone" title="30-day calibrated range">
-        <IntervalChart
-          history={data.history}
-          interval80={data.interval_80}
-          point={data.point}
-          asOf={data.as_of}
-          horizonDays={data.horizon_days}
-        />
-        <p className="text-xs text-[--muted] mt-3 leading-relaxed">
-          The center is the random walk. The band is the CQR-calibrated 80% interval — a map of uncertainty under the current regime, not a directional call.
-        </p>
-      </SectionCard>
+      <div className={data.catalyst_pulse ? 'grid grid-cols-1 lg:grid-cols-3 gap-6 items-start' : ''}>
+        <div className={data.catalyst_pulse ? 'lg:col-span-2 min-w-0' : 'min-w-0'}>
+          <SectionCard kicker="Uncertainty cone" title="30-day calibrated range">
+            <IntervalChart
+              history={data.history}
+              interval80={data.interval_80}
+              point={data.point}
+              asOf={data.as_of}
+              horizonDays={data.horizon_days}
+            />
+            <p className="text-xs text-[--muted] mt-3 leading-relaxed">
+              The center is the random walk. The band is the CQR-calibrated 80% interval — a map of uncertainty under the current regime, not a directional call.
+            </p>
+          </SectionCard>
+        </div>
+        {data.catalyst_pulse ? (
+          <div className="lg:col-span-1 min-w-0">
+            <CatalystPulse pulse={data.catalyst_pulse} />
+          </div>
+        ) : null}
+      </div>
 
       <ForwardCurveChart curve={data.term_structure} />
       <WasdeBalance fundamentals={data.fundamentals} />
