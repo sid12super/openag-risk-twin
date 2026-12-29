@@ -1,21 +1,17 @@
 {
-  "as_of": "2026-12-28",
+  "as_of": "2026-12-29",
   "horizon_days": 30,
-  "last_price": 438.0,
-  "point": 438.0,
+  "last_price": 445.25,
+  "point": 445.25,
   "interval_80": {
-    "low": 382.2367906259154,
-    "high": 489.23077474844575
+    "low": 388.3241656425213,
+    "high": 495.7064063783384
   },
   "regime": {
     "label": "low_23_26",
-    "vol_pct": 65.5421686746988
+    "vol_pct": 66.8273092369478
   },
   "history": [
-    {
-      "date": "2026-10-02",
-      "close": 497.75
-    },
     {
       "date": "2026-10-05",
       "close": 497.25
@@ -250,19 +246,23 @@
     },
     {
       "date": "2026-12-28",
-      "close": 438.0
+      "close": 437.5
+    },
+    {
+      "date": "2026-12-29",
+      "close": 445.25
     }
   ],
   "term_structure": {
     "status": "ok",
-    "as_of": "2026-12-28",
+    "as_of": "2026-12-29",
     "points": [
       {
         "contract": "ZCH27",
         "label": "Mar 2027",
         "delivery_month": "2027-03",
         "month_code": "H",
-        "price": 438.0,
+        "price": 445.25,
         "spread_vs_front_cents": 0.0,
         "spread_vs_front_pct": 0.0,
         "crop": "old_crop"
@@ -272,9 +272,9 @@
         "label": "May 2027",
         "delivery_month": "2027-05",
         "month_code": "K",
-        "price": 448.25,
-        "spread_vs_front_cents": 10.25,
-        "spread_vs_front_pct": 2.3401826484018264,
+        "price": 455.75,
+        "spread_vs_front_cents": 10.5,
+        "spread_vs_front_pct": 2.358225715889949,
         "crop": "old_crop"
       },
       {
@@ -282,9 +282,9 @@
         "label": "Jul 2027",
         "delivery_month": "2027-07",
         "month_code": "N",
-        "price": 457.25,
+        "price": 464.5,
         "spread_vs_front_cents": 19.25,
-        "spread_vs_front_pct": 4.394977168949771,
+        "spread_vs_front_pct": 4.323413812464907,
         "crop": "old_crop"
       },
       {
@@ -292,9 +292,9 @@
         "label": "Sep 2027",
         "delivery_month": "2027-09",
         "month_code": "U",
-        "price": 460.5,
-        "spread_vs_front_cents": 22.5,
-        "spread_vs_front_pct": 5.136986301369863,
+        "price": 466.5,
+        "spread_vs_front_cents": 21.25,
+        "spread_vs_front_pct": 4.772599663110612,
         "crop": "old_crop"
       },
       {
@@ -302,21 +302,21 @@
         "label": "Dec 2027",
         "delivery_month": "2027-12",
         "month_code": "Z",
-        "price": 476.25,
-        "spread_vs_front_cents": 38.25,
-        "spread_vs_front_pct": 8.732876712328768,
+        "price": 482.0,
+        "spread_vs_front_cents": 36.75,
+        "spread_vs_front_pct": 8.253790005614823,
         "crop": "new_crop"
       }
     ],
     "front_contract": "ZCH27",
     "deferred_contract": "ZCZ27",
-    "front_to_12m_spread_cents": 38.25,
-    "front_to_12m_spread_pct": 8.732876712328768,
+    "front_to_12m_spread_cents": 36.75,
+    "front_to_12m_spread_pct": 8.253790005614823,
     "structure": "contango",
     "old_crop_contract": "ZCN27",
     "new_crop_contract": "ZCZ27",
-    "old_new_spread_cents": -19.0,
-    "old_new_spread_pct": -4.155276107162384
+    "old_new_spread_cents": -17.5,
+    "old_new_spread_pct": -3.767491926803014
   },
   "fundamentals": {
     "status": "ok",
