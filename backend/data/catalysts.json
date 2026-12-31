@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-30",
-  "generated_at": "2026-12-30T23:08:46+00:00",
+  "as_of": "2026-12-31",
+  "generated_at": "2026-12-31T18:25:13+00:00",
   "status": "ok",
   "model": "BAAI/bge-small-en-v1.5",
   "similarity_floor": 0.55,
@@ -13,54 +13,54 @@
   },
   "items": [
     {
-      "id": "9cc87e00b900",
+      "id": "863c7c826643",
       "title": "US Corn Belt drought: Illinois and Nebraska show dryness on the latest map",
       "source": "US Drought Monitor",
       "url": "https://droughtmonitor.unl.edu/CurrentMap.aspx",
-      "published_at": "2026-12-22",
+      "published_at": "2026-12-29",
       "bucket": "us_brazil_weather",
-      "similarity": 0.8293,
-      "snippet": "Iowa (IA, map 2026-12-22): 0% in D0\u2013D4, 0% in moderate drought or worse (D1\u2013D4), 0% in severe drought or worse (D2\u2013D4); Illinois (IL, map 2026-12-22): 56% in D0\u2013D4, 25% in moderate drought or worse (D1\u2013D4), 5% in severe drought or worse (D2\u2013D4); Nebraska (NE, map 2026-12-22): 46% in D0\u2013D4, 20% in moderate drought or worse (D1\u2013D4), 7% in severe drought or worse (D2\u2013D4)."
+      "similarity": 0.8298,
+      "snippet": "Iowa (IA, map 2026-12-29): 0% in D0\u2013D4, 0% in moderate drought or worse (D1\u2013D4), 0% in severe drought or worse (D2\u2013D4); Illinois (IL, map 2026-12-29): 53% in D0\u2013D4, 25% in moderate drought or worse (D1\u2013D4), 5% in severe drought or worse (D2\u2013D4); Nebraska (NE, map 2026-12-29): 46% in D0\u2013D4, 20% in moderate drought or worse (D1\u2013D4), 7% in severe drought or worse (D2\u2013D4)."
     },
     {
-      "id": "5b30da9c529f",
+      "id": "b391376e8871",
       "title": "US Corn Belt rainfall anomaly",
       "source": "Open-Meteo",
       "url": "https://api.open-meteo.com/v1/forecast?latitude=41.5868,40.1164,41.2565,-12.5458,-24.9555&longitude=-93.625,-88.2434,-95.9345,-55.7211,-53.4552&daily=precipitation_sum,temperature_2m_max,temperature_2m_min&past_days=30&forecast_days=14&timezone=auto",
-      "published_at": "2026-12-30",
+      "published_at": "2026-12-31",
       "bucket": "us_brazil_weather",
-      "similarity": 0.8253,
-      "snippet": "Des Moines, Iowa received 0.82 in over the last 7 days, about 2.4\u00d7 the prior weekly pace of 0.35 in; Champaign, Illinois received 1.32 in over the last 7 days, about 3.3\u00d7 the prior weekly pace of 0.40 in."
+      "similarity": 0.8222,
+      "snippet": "Des Moines, Iowa received 0.00 in over the last 7 days, against a 0.59 in weekly pace in the prior weeks; Champaign, Illinois received 0.00 in over the last 7 days, against a 0.80 in weekly pace in the prior weeks."
     },
     {
-      "id": "5f805c4d9b53",
+      "id": "40e96be17a77",
       "title": "Brazil corn belt rainfall anomaly",
       "source": "Open-Meteo",
       "url": "https://api.open-meteo.com/v1/forecast?latitude=41.5868,40.1164,41.2565,-12.5458,-24.9555&longitude=-93.625,-88.2434,-95.9345,-55.7211,-53.4552&daily=precipitation_sum,temperature_2m_max,temperature_2m_min&past_days=30&forecast_days=14&timezone=auto",
-      "published_at": "2026-12-30",
+      "published_at": "2026-12-31",
       "bucket": "us_brazil_weather",
-      "similarity": 0.8208,
-      "snippet": "Sorriso, Mato Grosso received 0.28 in over the last 7 days, against a 1.29 in weekly pace in the prior weeks; Cascavel, Parana received 1.11 in over the last 7 days, against a 3.49 in weekly pace in the prior weeks."
+      "similarity": 0.8209,
+      "snippet": "Sorriso, Mato Grosso received 0.28 in over the last 7 days, against a 1.28 in weekly pace in the prior weeks; Cascavel, Parana received 1.18 in over the last 7 days, against a 3.47 in weekly pace in the prior weeks."
     },
     {
-      "id": "31551f2f1e1d",
-      "title": "US Corn Belt temperature anomaly",
-      "source": "Open-Meteo",
-      "url": "https://api.open-meteo.com/v1/forecast?latitude=41.5868,40.1164,41.2565,-12.5458,-24.9555&longitude=-93.625,-88.2434,-95.9345,-55.7211,-53.4552&daily=precipitation_sum,temperature_2m_max,temperature_2m_min&past_days=30&forecast_days=14&timezone=auto",
-      "published_at": "2026-12-30",
-      "bucket": "us_brazil_weather",
-      "similarity": 0.8049,
-      "snippet": "Des Moines, Iowa reached 10\u00b0F overnight in the last week; Des Moines, Iowa ran cooler than the prior weeks (35\u00b0F vs 48\u00b0F average high); Omaha, Nebraska ran cooler than the prior weeks (40\u00b0F vs 48\u00b0F average high)."
-    },
-    {
-      "id": "e85b98c0a541",
+      "id": "6b7de4acf757",
       "title": "Brazil corn belt temperature anomaly",
       "source": "Open-Meteo",
       "url": "https://api.open-meteo.com/v1/forecast?latitude=41.5868,40.1164,41.2565,-12.5458,-24.9555&longitude=-93.625,-88.2434,-95.9345,-55.7211,-53.4552&daily=precipitation_sum,temperature_2m_max,temperature_2m_min&past_days=30&forecast_days=14&timezone=auto",
-      "published_at": "2026-12-30",
+      "published_at": "2026-12-31",
       "bucket": "us_brazil_weather",
-      "similarity": 0.8038,
-      "snippet": "Sorriso, Mato Grosso hits 96\u00b0F on the warmest afternoon in this window; Cascavel, Parana ran warmer than the prior weeks (86\u00b0F vs 77\u00b0F average high)."
+      "similarity": 0.803,
+      "snippet": "Sorriso, Mato Grosso hits 97\u00b0F on the warmest afternoon in this window; Cascavel, Parana ran warmer than the prior weeks (87\u00b0F vs 78\u00b0F average high)."
+    },
+    {
+      "id": "2e1229dae2de",
+      "title": "US Corn Belt temperature anomaly",
+      "source": "Open-Meteo",
+      "url": "https://api.open-meteo.com/v1/forecast?latitude=41.5868,40.1164,41.2565,-12.5458,-24.9555&longitude=-93.625,-88.2434,-95.9345,-55.7211,-53.4552&daily=precipitation_sum,temperature_2m_max,temperature_2m_min&past_days=30&forecast_days=14&timezone=auto",
+      "published_at": "2026-12-31",
+      "bucket": "us_brazil_weather",
+      "similarity": 0.7972,
+      "snippet": "Des Moines, Iowa reached 10\u00b0F overnight in the last week; Des Moines, Iowa ran cooler than the prior weeks (36\u00b0F vs 47\u00b0F average high); Champaign, Illinois ran cooler than the prior weeks (40\u00b0F vs 48\u00b0F average high)."
     },
     {
       "id": "f103c80caf0d",
@@ -73,24 +73,34 @@
       "snippet": "Brazilian weather concerns are lifting corn prices. But with declining trading volume, year-end farmer selling incentives, and an unconfirmed seasonal recovery, is this a breakout or a trap? Corn ..."
     },
     {
-      "id": "4eda513d054f",
-      "title": "Think fast, think ahead: How to sell 2027 soybeans in 4 steps",
+      "id": "c3ab70656e8d",
+      "title": "USDA Exports: Unknown buys soybeans",
       "source": "Farm Progress",
-      "url": "https://www.farmprogress.com/markets-and-quotes/morning-market-review",
-      "published_at": "2026-12-30",
+      "url": "https://www.farmprogress.com/marketing/flash-sales",
+      "published_at": "2026-12-31",
       "bucket": "exports_wasde",
-      "similarity": 0.7259,
-      "snippet": "Morning Market Analysis: Corn and soybean futures traded mixed overnight after rallying Tuesday as traders eyed South American weather and the dollar rallied to 22-month highs."
+      "similarity": 0.7378,
+      "snippet": "The 2026-27 marketing year for corn and soybeans began Sept. 1."
     },
     {
-      "id": "aac6750d116f",
-      "title": "Corn Posts Tuesday Rebound",
+      "id": "21762864d111",
+      "title": "Corn Continues Back and Forth Trade with Wednesday Weakness",
       "source": "Yahoo Finance",
-      "url": "https://finance.yahoo.com/markets/commodities/articles/corn-posts-tuesday-rebound-231954079.html",
-      "published_at": "2026-12-29",
+      "url": "https://finance.yahoo.com/markets/commodities/articles/corn-continues-back-forth-trade-181738230.html",
+      "published_at": "2026-12-30",
       "bucket": "exports_wasde",
-      "similarity": 0.7231,
-      "snippet": "Corn futures rallied back from the Monday losses, as contracts closed with gains of 5 \u00be to 8 \u00bd cents across the board. News is light for the week between holidays. The CmdtyView national average Cash ..."
+      "similarity": 0.7275,
+      "snippet": "Corn futures are facing pressure on Tuesday with losses of 2 to 3 cents at midday. The CmdtyView national average Cash Corn price is down 2 1/2 cents at $4.10 3/4. Outside markets are generally a ..."
+    },
+    {
+      "id": "f95e96caee75",
+      "title": "Corn and biofuel groups cheer defeat of anti-ethanol bill",
+      "source": "Agri-Pulse",
+      "url": "https://www.agri-pulse.com/articles/25681-corn-and-biofuel-groups-cheer-defeat-of-anti-ethanol-bill",
+      "published_at": "2026-12-17",
+      "bucket": "ag_biofuel_policy",
+      "similarity": 0.7159,
+      "snippet": "A corn ethanol plant in Iowa. (USDA photo) The farm bill would allow year-round, voluntary sales of higher ethanol blends, known as E15. Agriculture groups say the U.S. House\u2019s defeat of a bill to ..."
     },
     {
       "id": "f7a41271009b",
@@ -121,16 +131,6 @@
       "bucket": "us_brazil_weather",
       "similarity": 0.71,
       "snippet": "December is when the South American crop stops being a forecast and starts becoming a harvest, so let\u2019s take stock of where soybeans and corn stand. For anyone watching from the Corn Belt, the ..."
-    },
-    {
-      "id": "bd68bc1cf8df",
-      "title": "Farm Bill Breakthrough: Corn Growers Celebrate Year-Round E15 Victory and New Market Opportunities",
-      "source": "Hoosier Ag Today",
-      "url": "https://www.hoosieragtoday.com/2026/12/21/farm-bill-year-round-e15-saf-matt-frostic-corn-growers/",
-      "published_at": "2026-12-21",
-      "bucket": "ag_biofuel_policy",
-      "similarity": 0.7017,
-      "snippet": "For years, America\u2019s corn growers and ethanol producers have been fighting a grinding, uphill battle for a single regulatory green light: permanent, nationwide, year-round sales of E15 fuel. Now, with ..."
     }
   ]
 }
