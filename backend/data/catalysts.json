@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-31",
-  "generated_at": "2026-12-31T18:25:13+00:00",
+  "as_of": "2027-01-01",
+  "generated_at": "2027-01-01T18:44:20+00:00",
   "status": "ok",
   "model": "BAAI/bge-small-en-v1.5",
   "similarity_floor": 0.55,
@@ -23,44 +23,44 @@
       "snippet": "Iowa (IA, map 2026-12-29): 0% in D0\u2013D4, 0% in moderate drought or worse (D1\u2013D4), 0% in severe drought or worse (D2\u2013D4); Illinois (IL, map 2026-12-29): 53% in D0\u2013D4, 25% in moderate drought or worse (D1\u2013D4), 5% in severe drought or worse (D2\u2013D4); Nebraska (NE, map 2026-12-29): 46% in D0\u2013D4, 20% in moderate drought or worse (D1\u2013D4), 7% in severe drought or worse (D2\u2013D4)."
     },
     {
-      "id": "b391376e8871",
+      "id": "964605ae3a0d",
       "title": "US Corn Belt rainfall anomaly",
       "source": "Open-Meteo",
       "url": "https://api.open-meteo.com/v1/forecast?latitude=41.5868,40.1164,41.2565,-12.5458,-24.9555&longitude=-93.625,-88.2434,-95.9345,-55.7211,-53.4552&daily=precipitation_sum,temperature_2m_max,temperature_2m_min&past_days=30&forecast_days=14&timezone=auto",
-      "published_at": "2026-12-31",
+      "published_at": "2027-01-01",
       "bucket": "us_brazil_weather",
       "similarity": 0.8222,
       "snippet": "Des Moines, Iowa received 0.00 in over the last 7 days, against a 0.59 in weekly pace in the prior weeks; Champaign, Illinois received 0.00 in over the last 7 days, against a 0.80 in weekly pace in the prior weeks."
     },
     {
-      "id": "40e96be17a77",
-      "title": "Brazil corn belt rainfall anomaly",
-      "source": "Open-Meteo",
-      "url": "https://api.open-meteo.com/v1/forecast?latitude=41.5868,40.1164,41.2565,-12.5458,-24.9555&longitude=-93.625,-88.2434,-95.9345,-55.7211,-53.4552&daily=precipitation_sum,temperature_2m_max,temperature_2m_min&past_days=30&forecast_days=14&timezone=auto",
-      "published_at": "2026-12-31",
-      "bucket": "us_brazil_weather",
-      "similarity": 0.8209,
-      "snippet": "Sorriso, Mato Grosso received 0.28 in over the last 7 days, against a 1.28 in weekly pace in the prior weeks; Cascavel, Parana received 1.18 in over the last 7 days, against a 3.47 in weekly pace in the prior weeks."
-    },
-    {
-      "id": "6b7de4acf757",
-      "title": "Brazil corn belt temperature anomaly",
-      "source": "Open-Meteo",
-      "url": "https://api.open-meteo.com/v1/forecast?latitude=41.5868,40.1164,41.2565,-12.5458,-24.9555&longitude=-93.625,-88.2434,-95.9345,-55.7211,-53.4552&daily=precipitation_sum,temperature_2m_max,temperature_2m_min&past_days=30&forecast_days=14&timezone=auto",
-      "published_at": "2026-12-31",
-      "bucket": "us_brazil_weather",
-      "similarity": 0.803,
-      "snippet": "Sorriso, Mato Grosso hits 97\u00b0F on the warmest afternoon in this window; Cascavel, Parana ran warmer than the prior weeks (87\u00b0F vs 78\u00b0F average high)."
-    },
-    {
-      "id": "2e1229dae2de",
+      "id": "64687ddb3fb8",
       "title": "US Corn Belt temperature anomaly",
       "source": "Open-Meteo",
       "url": "https://api.open-meteo.com/v1/forecast?latitude=41.5868,40.1164,41.2565,-12.5458,-24.9555&longitude=-93.625,-88.2434,-95.9345,-55.7211,-53.4552&daily=precipitation_sum,temperature_2m_max,temperature_2m_min&past_days=30&forecast_days=14&timezone=auto",
-      "published_at": "2026-12-31",
+      "published_at": "2027-01-01",
       "bucket": "us_brazil_weather",
-      "similarity": 0.7972,
-      "snippet": "Des Moines, Iowa reached 10\u00b0F overnight in the last week; Des Moines, Iowa ran cooler than the prior weeks (36\u00b0F vs 47\u00b0F average high); Champaign, Illinois ran cooler than the prior weeks (40\u00b0F vs 48\u00b0F average high)."
+      "similarity": 0.822,
+      "snippet": "Des Moines, Iowa reached 10\u00b0F overnight in the last week."
+    },
+    {
+      "id": "fdd93f3db7d1",
+      "title": "Brazil corn belt rainfall anomaly",
+      "source": "Open-Meteo",
+      "url": "https://api.open-meteo.com/v1/forecast?latitude=41.5868,40.1164,41.2565,-12.5458,-24.9555&longitude=-93.625,-88.2434,-95.9345,-55.7211,-53.4552&daily=precipitation_sum,temperature_2m_max,temperature_2m_min&past_days=30&forecast_days=14&timezone=auto",
+      "published_at": "2027-01-01",
+      "bucket": "us_brazil_weather",
+      "similarity": 0.8211,
+      "snippet": "Sorriso, Mato Grosso received 0.38 in over the last 7 days, against a 1.29 in weekly pace in the prior weeks; Cascavel, Parana received 1.14 in over the last 7 days, against a 3.45 in weekly pace in the prior weeks."
+    },
+    {
+      "id": "f64249640c54",
+      "title": "Brazil corn belt temperature anomaly",
+      "source": "Open-Meteo",
+      "url": "https://api.open-meteo.com/v1/forecast?latitude=41.5868,40.1164,41.2565,-12.5458,-24.9555&longitude=-93.625,-88.2434,-95.9345,-55.7211,-53.4552&daily=precipitation_sum,temperature_2m_max,temperature_2m_min&past_days=30&forecast_days=14&timezone=auto",
+      "published_at": "2027-01-01",
+      "bucket": "us_brazil_weather",
+      "similarity": 0.8038,
+      "snippet": "Sorriso, Mato Grosso hits 98\u00b0F on the warmest afternoon in this window; Cascavel, Parana ran warmer than the prior weeks (86\u00b0F vs 78\u00b0F average high)."
     },
     {
       "id": "f103c80caf0d",
@@ -83,14 +83,14 @@
       "snippet": "The 2026-27 marketing year for corn and soybeans began Sept. 1."
     },
     {
-      "id": "21762864d111",
-      "title": "Corn Continues Back and Forth Trade with Wednesday Weakness",
+      "id": "f3eeff431178",
+      "title": "Corn Posting Slight New Years Eve Losses at Midday",
       "source": "Yahoo Finance",
-      "url": "https://finance.yahoo.com/markets/commodities/articles/corn-continues-back-forth-trade-181738230.html",
-      "published_at": "2026-12-30",
+      "url": "https://finance.yahoo.com/markets/commodities/articles/corn-posting-slight-years-eve-180123637.html",
+      "published_at": "2026-12-31",
       "bucket": "exports_wasde",
-      "similarity": 0.7275,
-      "snippet": "Corn futures are facing pressure on Tuesday with losses of 2 to 3 cents at midday. The CmdtyView national average Cash Corn price is down 2 1/2 cents at $4.10 3/4. Outside markets are generally a ..."
+      "similarity": 0.7346,
+      "snippet": "Corn futures are trading with fractional to 2 cent losses so far on the last day of 2026. The CmdtyView national average Cash Corn price is down 1 1/4 cents at $4.11. The market will close at a normal ..."
     },
     {
       "id": "f95e96caee75",
@@ -113,16 +113,6 @@
       "snippet": "Field Check: The 2026 corn and soybean harvest delivered standout yields despite frost, rain and muddy harvest conditions in southern Minnesota. Darin Johnson is looking to 2027 with cautious optimism."
     },
     {
-      "id": "264939e5a3aa",
-      "title": "Holiday blahs: Grains about to end year with whimper",
-      "source": "Farm Progress",
-      "url": "https://www.farmprogress.com/markets-and-quotes/afternoon-market-recap",
-      "published_at": "2026-12-30",
-      "bucket": "us_brazil_weather",
-      "similarity": 0.7104,
-      "snippet": "Afternoon Market Recap: Corn and soybean futures failed to sustain Tuesday\u2019s upside momentum as oil prices tumbled and the dollar extended its rally."
-    },
-    {
       "id": "1fd6cb5fc65b",
       "title": "Wet South, dry North: El Ni\u00f1o tests South America\u2019s record soybean crop",
       "source": "Ohio's Country Journal",
@@ -131,6 +121,16 @@
       "bucket": "us_brazil_weather",
       "similarity": 0.71,
       "snippet": "December is when the South American crop stops being a forecast and starts becoming a harvest, so let\u2019s take stock of where soybeans and corn stand. For anyone watching from the Corn Belt, the ..."
+    },
+    {
+      "id": "d532a4ae515e",
+      "title": "El Ni\u00f1o\u2019s grip tests Brazil soy",
+      "source": "World Grain",
+      "url": "https://www.world-grain.com/articles/23606-el-ninos-grip-tests-brazil-soy",
+      "published_at": "2026-12-28",
+      "bucket": "us_brazil_weather",
+      "similarity": 0.7012,
+      "snippet": "The rain seen by Brazil has been a byproduct of the more northward-shifted jet stream, though not because of moisture flowing into the region from the Amazon Basin. This shift is the crux of what may ..."
     }
   ]
 }
