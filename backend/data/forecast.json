@@ -1,15 +1,15 @@
 {
   "as_of": "2026-12-31",
   "horizon_days": 30,
-  "last_price": 442.25,
-  "point": 442.25,
+  "last_price": 442.0,
+  "point": 442.0,
   "interval_80": {
-    "low": 403.229042484053,
-    "high": 492.34318576013175
+    "low": 403.001100685023,
+    "high": 492.0648685268021
   },
   "regime": {
     "label": "low_23_26",
-    "vol_pct": 62.48995983935743
+    "vol_pct": 62.570281124497996
   },
   "history": [
     {
@@ -250,7 +250,7 @@
     },
     {
       "date": "2026-12-31",
-      "close": 442.25
+      "close": 442.0
     }
   ],
   "term_structure": {
@@ -262,7 +262,7 @@
         "label": "Mar 2027",
         "delivery_month": "2027-03",
         "month_code": "H",
-        "price": 442.25,
+        "price": 442.0,
         "spread_vs_front_cents": 0.0,
         "spread_vs_front_pct": 0.0,
         "crop": "old_crop"
@@ -273,8 +273,8 @@
         "delivery_month": "2027-05",
         "month_code": "K",
         "price": 452.5,
-        "spread_vs_front_cents": 10.25,
-        "spread_vs_front_pct": 2.317693612210288,
+        "spread_vs_front_cents": 10.5,
+        "spread_vs_front_pct": 2.3755656108597285,
         "crop": "old_crop"
       },
       {
@@ -283,8 +283,8 @@
         "delivery_month": "2027-07",
         "month_code": "N",
         "price": 461.5,
-        "spread_vs_front_cents": 19.25,
-        "spread_vs_front_pct": 4.352741661955907,
+        "spread_vs_front_cents": 19.5,
+        "spread_vs_front_pct": 4.411764705882353,
         "crop": "old_crop"
       },
       {
@@ -292,9 +292,9 @@
         "label": "Sep 2027",
         "delivery_month": "2027-09",
         "month_code": "U",
-        "price": 465.0,
-        "spread_vs_front_cents": 22.75,
-        "spread_vs_front_pct": 5.144149236856981,
+        "price": 465.25,
+        "spread_vs_front_cents": 23.25,
+        "spread_vs_front_pct": 5.260180995475113,
         "crop": "old_crop"
       },
       {
@@ -302,21 +302,21 @@
         "label": "Dec 2027",
         "delivery_month": "2027-12",
         "month_code": "Z",
-        "price": 481.0,
+        "price": 480.75,
         "spread_vs_front_cents": 38.75,
-        "spread_vs_front_pct": 8.762012436404747,
+        "spread_vs_front_pct": 8.766968325791854,
         "crop": "new_crop"
       }
     ],
     "front_contract": "ZCH27",
     "deferred_contract": "ZCZ27",
     "front_to_12m_spread_cents": 38.75,
-    "front_to_12m_spread_pct": 8.762012436404747,
+    "front_to_12m_spread_pct": 8.766968325791854,
     "structure": "contango",
     "old_crop_contract": "ZCN27",
     "new_crop_contract": "ZCZ27",
-    "old_new_spread_cents": -19.5,
-    "old_new_spread_pct": -4.225352112676056
+    "old_new_spread_cents": -19.25,
+    "old_new_spread_pct": -4.1711809317443125
   },
   "fundamentals": {
     "status": "ok",
